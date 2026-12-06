@@ -35,7 +35,7 @@ func fetchAllPages[T any](conn JiraConnection, endpoint string, params url.Value
 	for range maxPages {
 		params.Set("startAt", strconv.Itoa(len(all)))
 		params.Set("maxResults", strconv.Itoa(pageSize))
-		req, err := newAuthRequest(conn, APIRequest{Method: http.MethodGet, Endpoint: endpoint + "?" + params.Encode()})
+		req, err := newAuthRequest(conn, Request{Method: http.MethodGet, Endpoint: endpoint + "?" + params.Encode()})
 		if err != nil {
 			return nil, err
 		}

@@ -158,8 +158,10 @@ func TestAdfToMarkdown_NestedOrderedListIndented(t *testing.T) {
 func TestToMarkdown_StripsTerminalControlCharacters(t *testing.T) {
 	doc := map[string]any{"type": "doc", "content": []any{
 		map[string]any{"type": "paragraph", "content": []any{
-			map[string]any{"type": "text", "text": "safe\x1b[2J\x1b]0;pwned\x07 text\u009b31m\tend",
-				"marks": []any{map[string]any{"type": "link", "attrs": map[string]any{"href": "https://x\x1b[8m.io"}}}},
+			map[string]any{
+				"type": "text", "text": "safe\x1b[2J\x1b]0;pwned\x07 text\u009b31m\tend",
+				"marks": []any{map[string]any{"type": "link", "attrs": map[string]any{"href": "https://x\x1b[8m.io"}}},
+			},
 		}},
 	}}
 	got := ToMarkdown(doc)

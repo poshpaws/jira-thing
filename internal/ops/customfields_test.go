@@ -69,8 +69,15 @@ func TestParseCustom(t *testing.T) {
 func TestResolveCustomFields_Types(t *testing.T) {
 	conn := fieldJira(t)
 	got, err := ResolveCustomFields(conn, []CustomValue{
-		{"story points", "2.5"}, {"Team Colour", "Red"}, {"Reviewers", "me, ada"}, {"Due Soon", "2026-12-31"},
-		{"Notes", "**bold**"}, {"Sprint", "42"}, {"Tags", "a, b"}, {"customfield_8", "by id"}, {"Fix In", "v1"},
+		{"story points", "2.5"},
+		{"Team Colour", "Red"},
+		{"Reviewers", "me, ada"},
+		{"Due Soon", "2026-12-31"},
+		{"Notes", "**bold**"},
+		{"Sprint", "42"},
+		{"Tags", "a, b"},
+		{"customfield_8", "by id"},
+		{"Fix In", "v1"},
 		{"Summary", ""},
 	})
 	if err != nil {

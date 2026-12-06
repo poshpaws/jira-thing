@@ -3,10 +3,11 @@ package ops
 import (
 	"fmt"
 	"html"
-	"jira-thing/internal/api"
-	"jira-thing/internal/termsafe"
 	"strings"
 	"time"
+
+	"jira-thing/internal/api"
+	"jira-thing/internal/termsafe"
 )
 
 // Toil page notes markers: content between them is user-written and kept across syncs.

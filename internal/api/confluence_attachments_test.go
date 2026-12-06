@@ -63,7 +63,7 @@ func TestDownloadConfluenceAttachment_WritesFile(t *testing.T) {
 	if err := DownloadConfluenceAttachment(conn, "/download/attachments/99/diagram.png", dest); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	data, err := os.ReadFile(dest)
+	data, err := os.ReadFile(dest) //nolint:gosec // G304: path is under t.TempDir
 	if err != nil {
 		t.Fatalf("reading downloaded file: %v", err)
 	}
@@ -242,7 +242,7 @@ func TestDownloadConfluenceAttachment_ExactlyAtLimitSucceeds(t *testing.T) {
 	if err := DownloadConfluenceAttachment(conn, "/download/attachments/1/exact.bin", dest); err != nil {
 		t.Fatalf("unexpected error for a response exactly at the limit: %v", err)
 	}
-	data, err := os.ReadFile(dest)
+	data, err := os.ReadFile(dest) //nolint:gosec // G304: path is under t.TempDir
 	if err != nil {
 		t.Fatalf("reading downloaded file: %v", err)
 	}

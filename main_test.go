@@ -621,7 +621,9 @@ func TestRunCreate_Success(t *testing.T) {
 
 	dir := t.TempDir()
 	tmplPath := filepath.Join(dir, "tpl.json")
-	os.WriteFile(tmplPath, []byte(`{"issuetype":{"name":"Task"}}`), 0o644)
+	if err := os.WriteFile(tmplPath, []byte(`{"issuetype":{"name":"Task"}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
 
 	out := captureStdout(func() { runCreate([]string{"-t", tmplPath}) })
 	if !strings.Contains(out, "PROJ-99") {
@@ -645,14 +647,16 @@ func TestRunCreate_StripsBlockedFields(t *testing.T) {
 
 	dir := t.TempDir()
 	tmplPath := filepath.Join(dir, "tpl.json")
-	os.WriteFile(tmplPath, []byte(`{
+	if err := os.WriteFile(tmplPath, []byte(`{
 		"issuetype":        {"name":"Task"},
 		"rankBeforeIssue":  {"key":"OTHER-1"},
 		"rankAfterIssue":   {"key":"OTHER-2"},
 		"customfield_10019": "0|i0000v:",
 		"customfield_10038": "some value",
 		"customfield_10044": "another value"
-	}`), 0o644)
+	}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
 
 	captureStdout(func() { runCreate([]string{"-t", tmplPath}) })
 	blocked := []string{"rankBeforeIssue", "rankAfterIssue", "customfield_10019", "customfield_10038", "customfield_10044"}
@@ -690,9 +694,7 @@ func TestReadAllStdin(t *testing.T) {
 // --- openEditor ---
 
 func TestOpenEditor_NoEditor(t *testing.T) {
-	old := os.Getenv("EDITOR")
-	os.Unsetenv("EDITOR")
-	defer os.Setenv("EDITOR", old)
+	t.Setenv("EDITOR", "")
 
 	oldCfg := config.ConfigPath
 	config.ConfigPath = func() string { return "/nonexistent/jira-thing.json" }
@@ -708,11 +710,10 @@ func TestOpenEditor_EditorWithArgs(t *testing.T) {
 	// Simulate "code --wait" arg splitting: EDITOR="cp <src>" gets split into
 	// ["cp", "<src>"] and the temp file is appended, producing: cp <src> <tmp>.
 	src := filepath.Join(t.TempDir(), "content.txt")
-	if err := os.WriteFile(src, []byte("test content\n"), 0o644); err != nil {
+	if err := os.WriteFile(src, []byte("test content\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	os.Setenv("EDITOR", "cp "+src)
-	defer os.Unsetenv("EDITOR")
+	t.Setenv("EDITOR", "cp "+src)
 
 	text, err := openEditor()
 	if err != nil {
@@ -937,24 +938,28 @@ func TestThreeBusinessDaysAgo(t *testing.T) {
 
 // --- runToilCheck ---
 
-func mockConfig(marker, team string) func() {
-	dir, _ := os.MkdirTemp("", "jira-thing-cfg")
+// mockConfigJSON points config.ConfigPath at a temp jira-thing.json holding
+// data and returns a func that restores the original path and removes the file.
+func mockConfigJSON(data string) func() {
+	dir, err := os.MkdirTemp("", "jira-thing-cfg")
+	if err != nil {
+		panic(err)
+	}
 	path := filepath.Join(dir, "jira-thing.json")
-	data := fmt.Sprintf(`{"project":"PROJ","toil_marker":%q,"toil_team":%q}`, marker, team)
-	os.WriteFile(path, []byte(data), 0o644)
+	if err := os.WriteFile(path, []byte(data), 0o600); err != nil {
+		panic(err)
+	}
 	old := config.ConfigPath
 	config.ConfigPath = func() string { return path }
-	return func() { config.ConfigPath = old; os.RemoveAll(dir) }
+	return func() { config.ConfigPath = old; _ = os.RemoveAll(dir) }
+}
+
+func mockConfig(marker, team string) func() {
+	return mockConfigJSON(fmt.Sprintf(`{"project":"PROJ","toil_marker":%q,"toil_team":%q}`, marker, team))
 }
 
 func mockConfigTeamField(marker, team string) func() {
-	dir, _ := os.MkdirTemp("", "jira-thing-cfg")
-	path := filepath.Join(dir, "jira-thing.json")
-	data := fmt.Sprintf(`{"project":"PROJ","toil_marker":%q,"team":%q,"use_team_field":true}`, marker, team)
-	os.WriteFile(path, []byte(data), 0o644)
-	old := config.ConfigPath
-	config.ConfigPath = func() string { return path }
-	return func() { config.ConfigPath = old; os.RemoveAll(dir) }
+	return mockConfigJSON(fmt.Sprintf(`{"project":"PROJ","toil_marker":%q,"team":%q,"use_team_field":true}`, marker, team))
 }
 
 func TestRunToilCheck_Success(t *testing.T) {
@@ -1066,13 +1071,7 @@ func TestRunToilCheck_JQLUsesTeamFieldWhenEnabled(t *testing.T) {
 // --- runToilSync ---
 
 func mockConfluenceConfig(space, hanger string) func() {
-	dir, _ := os.MkdirTemp("", "jira-thing-cfg")
-	path := filepath.Join(dir, "jira-thing.json")
-	data := fmt.Sprintf(`{"project":"PROJ","toil_marker":"TOIL_LABEL","toil_team":"SEC_TEAM","confluence_space":%q,"ticket_hanger":%q}`, space, hanger)
-	os.WriteFile(path, []byte(data), 0o644)
-	old := config.ConfigPath
-	config.ConfigPath = func() string { return path }
-	return func() { config.ConfigPath = old; os.RemoveAll(dir) }
+	return mockConfigJSON(fmt.Sprintf(`{"project":"PROJ","toil_marker":"TOIL_LABEL","toil_team":"SEC_TEAM","confluence_space":%q,"ticket_hanger":%q}`, space, hanger))
 }
 
 // confluenceTestServer routes all Confluence + Jira API calls for toil-sync tests.
@@ -1367,6 +1366,7 @@ func TestGetPointsDisplay(t *testing.T) {
 // withNoTemplateOnSearchPath points the template search path at an empty
 // directory so runCreate sees no default template.
 func withNoTemplateOnSearchPath(t *testing.T) func() {
+	t.Helper()
 	original := template.CandidatePathsFunc
 	dir := t.TempDir()
 	template.CandidatePathsFunc = func() []string { return []string{filepath.Join(dir, "ticket_template.json")} }

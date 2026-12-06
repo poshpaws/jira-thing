@@ -22,10 +22,12 @@ func (m *mockKeyring) Get(key string) (string, error) {
 	}
 	return v, nil
 }
+
 func (m *mockKeyring) Set(key, value string) error {
 	m.store[key] = value
 	return nil
 }
+
 func (m *mockKeyring) Delete(key string) error {
 	if m.delErr != nil {
 		return m.delErr
@@ -68,6 +70,7 @@ func (s *setErrKeyring) Get(key string) (string, error) {
 	}
 	return v, nil
 }
+
 func (s *setErrKeyring) Set(key, value string) error {
 	if s.setOnKey == "" || key == s.setOnKey {
 		return s.setErr

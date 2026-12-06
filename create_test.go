@@ -28,7 +28,9 @@ func TestRunCreate_UsesTemplateSummaryAndDescriptionWithoutPrompting(t *testing.
 
 	dir := t.TempDir()
 	tmplPath := filepath.Join(dir, "tpl.json")
-	os.WriteFile(tmplPath, []byte(`{"issuetype":{"name":"Task"},"summary":"From template","description":"Body text"}`), 0o644)
+	if err := os.WriteFile(tmplPath, []byte(`{"issuetype":{"name":"Task"},"summary":"From template","description":"Body text"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
 
 	// -y with no stdin available proves the template's own fields were used
 	// and no prompt was attempted.
@@ -47,7 +49,9 @@ func TestRunCreate_UsesTemplateSummaryAndDescriptionWithoutPrompting(t *testing.
 func TestRunCreate_NonInteractiveMissingSummaryExits(t *testing.T) {
 	dir := t.TempDir()
 	tmplPath := filepath.Join(dir, "tpl.json")
-	os.WriteFile(tmplPath, []byte(`{"issuetype":{"name":"Task"}}`), 0o644)
+	if err := os.WriteFile(tmplPath, []byte(`{"issuetype":{"name":"Task"}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
 
 	exited := captureExit(func() {
 		captureStderr(func() { runCreate([]string{"-t", tmplPath, "-non-interactive"}) })
@@ -72,9 +76,13 @@ func TestRunCreate_DescriptionFileOverridesTemplate(t *testing.T) {
 
 	dir := t.TempDir()
 	tmplPath := filepath.Join(dir, "tpl.json")
-	os.WriteFile(tmplPath, []byte(`{"issuetype":{"name":"Task"},"summary":"S","description":"ignored"}`), 0o644)
+	if err := os.WriteFile(tmplPath, []byte(`{"issuetype":{"name":"Task"},"summary":"S","description":"ignored"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	descPath := filepath.Join(dir, "desc.md")
-	os.WriteFile(descPath, []byte("# From file"), 0o644)
+	if err := os.WriteFile(descPath, []byte("# From file"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 
 	captureStdout(func() { runCreate([]string{"-t", tmplPath, "-y", "-description-file", descPath}) })
 	desc, ok := capturedFields["description"].(map[string]any)
@@ -113,7 +121,9 @@ func TestRunCreate_ParentLinksAfterCreate(t *testing.T) {
 
 	dir := t.TempDir()
 	tmplPath := filepath.Join(dir, "tpl.json")
-	os.WriteFile(tmplPath, []byte(`{"issuetype":{"name":"Task"},"summary":"S","description":"D","parent":"EPIC-1"}`), 0o644)
+	if err := os.WriteFile(tmplPath, []byte(`{"issuetype":{"name":"Task"},"summary":"S","description":"D","parent":"EPIC-1"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
 
 	captureStdout(func() { runCreate([]string{"-t", tmplPath, "-y"}) })
 	if !sawParentLink {
@@ -143,7 +153,9 @@ func TestRunCreate_FieldFlagsOverrideTemplate(t *testing.T) {
 
 	dir := t.TempDir()
 	tmplPath := filepath.Join(dir, "tpl.json")
-	os.WriteFile(tmplPath, []byte(`{"issuetype":{"name":"Task"},"summary":"S","priority":{"name":"Low"}}`), 0o644)
+	if err := os.WriteFile(tmplPath, []byte(`{"issuetype":{"name":"Task"},"summary":"S","priority":{"name":"Low"}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
 
 	captureStdout(func() {
 		runCreate([]string{
@@ -203,7 +215,9 @@ func TestRunCreate_EpicFlagLinksAfterCreate(t *testing.T) {
 
 	dir := t.TempDir()
 	tmplPath := filepath.Join(dir, "tpl.json")
-	os.WriteFile(tmplPath, []byte(`{"issuetype":{"name":"Task"},"summary":"S","description":"D"}`), 0o644)
+	if err := os.WriteFile(tmplPath, []byte(`{"issuetype":{"name":"Task"},"summary":"S","description":"D"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
 
 	captureStdout(func() { runCreate([]string{"-t", tmplPath, "-y", "-epic", "EPIC-9"}) })
 	if !sawParentLink {
@@ -222,7 +236,9 @@ func TestRunCreate_JSONOutputsResult(t *testing.T) {
 
 	dir := t.TempDir()
 	tmplPath := filepath.Join(dir, "tpl.json")
-	os.WriteFile(tmplPath, []byte(`{"issuetype":{"name":"Task"},"summary":"S"}`), 0o644)
+	if err := os.WriteFile(tmplPath, []byte(`{"issuetype":{"name":"Task"},"summary":"S"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
 
 	out := captureStdout(func() { runCreate([]string{"-t", tmplPath, "-y", "-json"}) })
 	var got jsonResult
@@ -243,7 +259,9 @@ func TestRunCreate_DryRunMakesNoCreateRequest(t *testing.T) {
 
 	dir := t.TempDir()
 	tmplPath := filepath.Join(dir, "tpl.json")
-	os.WriteFile(tmplPath, []byte(`{"issuetype":{"name":"Task"},"summary":"S","description":"D"}`), 0o644)
+	if err := os.WriteFile(tmplPath, []byte(`{"issuetype":{"name":"Task"},"summary":"S","description":"D"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
 
 	out := captureStdout(func() { runCreate([]string{"-t", tmplPath, "-y", "-dry-run"}) })
 	if !strings.Contains(out, "Dry run") {
@@ -272,11 +290,13 @@ func TestRunCreate_BatchCreatesAllAndReportsFailures(t *testing.T) {
 
 	dir := t.TempDir()
 	batchPath := filepath.Join(dir, "batch.json")
-	os.WriteFile(batchPath, []byte(`[
+	if err := os.WriteFile(batchPath, []byte(`[
 		{"issuetype":{"name":"Task"},"summary":"First"},
 		{"issuetype":{"name":"Task"}},
 		{"issuetype":{"name":"Task"},"summary":"Third"}
-	]`), 0o644)
+	]`), 0o600); err != nil {
+		t.Fatal(err)
+	}
 
 	out := captureStdout(func() { runCreate([]string{"-f", batchPath}) })
 	if !strings.Contains(out, "2 of 3 ticket(s) created") {
@@ -296,10 +316,12 @@ func TestRunCreate_BatchDryRunMakesNoCreateRequest(t *testing.T) {
 
 	dir := t.TempDir()
 	batchPath := filepath.Join(dir, "batch.json")
-	os.WriteFile(batchPath, []byte(`[
+	if err := os.WriteFile(batchPath, []byte(`[
 		{"issuetype":{"name":"Task"},"summary":"First"},
 		{"issuetype":{"name":"Task"},"summary":"Second"}
-	]`), 0o644)
+	]`), 0o600); err != nil {
+		t.Fatal(err)
+	}
 
 	out := captureStdout(func() { runCreate([]string{"-f", batchPath, "-dry-run"}) })
 	if !strings.Contains(out, "Dry run") {
@@ -322,10 +344,12 @@ func TestRunCreate_BatchDryRunContinuesPastResolutionError(t *testing.T) {
 
 	dir := t.TempDir()
 	batchPath := filepath.Join(dir, "batch.json")
-	os.WriteFile(batchPath, []byte(`[
+	if err := os.WriteFile(batchPath, []byte(`[
 		{"issuetype":{"name":"Task"}},
 		{"issuetype":{"name":"Task"},"summary":"Second"}
-	]`), 0o644)
+	]`), 0o600); err != nil {
+		t.Fatal(err)
+	}
 
 	out := captureStderr(func() {
 		captureStdout(func() { runCreate([]string{"-f", batchPath, "-dry-run"}) })
@@ -338,7 +362,9 @@ func TestRunCreate_BatchDryRunContinuesPastResolutionError(t *testing.T) {
 func TestRunCreate_BatchEmptyArrayExits(t *testing.T) {
 	dir := t.TempDir()
 	batchPath := filepath.Join(dir, "batch.json")
-	os.WriteFile(batchPath, []byte(`[]`), 0o644)
+	if err := os.WriteFile(batchPath, []byte(`[]`), 0o600); err != nil {
+		t.Fatal(err)
+	}
 
 	exited := captureExit(func() {
 		captureStderr(func() { runCreate([]string{"-f", batchPath}) })
@@ -353,6 +379,7 @@ func TestRunCreate_BatchEmptyArrayExits(t *testing.T) {
 // captureCreateFields starts a fake Jira that records the fields of the
 // create request, answering any epic-link lookups the run may make.
 func captureCreateFields(t *testing.T, captured *map[string]any) func() {
+	t.Helper()
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		if r.Method != http.MethodPost || !strings.HasSuffix(r.URL.Path, "/issue") {
@@ -374,7 +401,9 @@ func TestRunCreate_BareStringProjectSentAsKeyObject(t *testing.T) {
 	defer captureCreateFields(t, &fields)()
 
 	tmplPath := filepath.Join(t.TempDir(), "tpl.json")
-	os.WriteFile(tmplPath, []byte(`{"project":"CRSS","issuetype":"Bug","summary":"S"}`), 0o644)
+	if err := os.WriteFile(tmplPath, []byte(`{"project":"CRSS","issuetype":"Bug","summary":"S"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
 
 	captureStdout(func() { runCreate([]string{"-t", tmplPath, "-y"}) })
 	project, _ := fields["project"].(map[string]any)
@@ -389,7 +418,9 @@ func TestRunCreate_BatchBareStringProjectSentAsKeyObject(t *testing.T) {
 	defer captureCreateFields(t, &fields)()
 
 	batchPath := filepath.Join(t.TempDir(), "batch.json")
-	os.WriteFile(batchPath, []byte(`[{"project":"CRSS","issuetype":{"name":"Bug"},"summary":"S"}]`), 0o644)
+	if err := os.WriteFile(batchPath, []byte(`[{"project":"CRSS","issuetype":{"name":"Bug"},"summary":"S"}]`), 0o600); err != nil {
+		t.Fatal(err)
+	}
 
 	captureStdout(func() { runCreate([]string{"-f", batchPath}) })
 	if project, _ := fields["project"].(map[string]any); project["key"] != "CRSS" {
@@ -432,7 +463,9 @@ func TestRunCreate_DryRunShowsEpicLinkStep(t *testing.T) {
 	defer mockCreds(srv.URL)()
 
 	tmplPath := filepath.Join(t.TempDir(), "tpl.json")
-	os.WriteFile(tmplPath, []byte(`{"project":"CRSS","summary":"S"}`), 0o644)
+	if err := os.WriteFile(tmplPath, []byte(`{"project":"CRSS","summary":"S"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
 
 	out := captureStdout(func() { runCreate([]string{"-t", tmplPath, "-y", "-epic", "CRSS-12351", "-dry-run"}) })
 	if !strings.Contains(out, `"key": "CRSS"`) {

@@ -190,8 +190,10 @@ func (c *toilConfluence) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 func TestSyncToilPages_CreatesUpdatesAndKeepsManualPages(t *testing.T) {
 	c := &toilConfluence{children: []map[string]any{
-		{"id": "7", "title": "PROJ-2", "version": map[string]any{"number": float64(1)},
-			"body": map[string]any{"storage": map[string]any{"value": notesStart + "<p>kept</p>" + notesEnd}}},
+		{
+			"id": "7", "title": "PROJ-2", "version": map[string]any{"number": float64(1)},
+			"body": map[string]any{"storage": map[string]any{"value": notesStart + "<p>kept</p>" + notesEnd}},
+		},
 		{"id": "8", "title": "Team Notes", "version": map[string]any{"number": float64(1)}},
 	}}
 	srv := httptest.NewTLSServer(c)

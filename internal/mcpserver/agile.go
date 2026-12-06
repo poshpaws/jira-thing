@@ -7,13 +7,13 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/mark3labs/mcp-go/mcp"
+	"github.com/mark3labs/mcp-go/server"
+
 	"jira-thing/internal/api"
 	"jira-thing/internal/config"
 	"jira-thing/internal/ops"
 	"jira-thing/internal/termsafe"
-
-	"github.com/mark3labs/mcp-go/mcp"
-	"github.com/mark3labs/mcp-go/server"
 )
 
 // sprintHelp describes the sprint selector argument.
@@ -50,8 +50,7 @@ func sprintScope(req mcp.CallToolRequest) (ops.SprintScope, error) {
 // sprintErrorText points the agent at board_id when the project has several
 // sprint boards.
 func sprintErrorText(err error) string {
-	var choice *ops.BoardChoiceError
-	if errors.As(err, &choice) {
+	if _, ok := errors.AsType[*ops.BoardChoiceError](err); ok {
 		return err.Error() + "\nRetry with board_id set to one of the boards above."
 	}
 	return err.Error()
@@ -86,7 +85,7 @@ func listBoardsTool() mcp.Tool {
 }
 
 func handleListBoards(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		boards, err := ops.ListBoards(conn, req.GetString("project_key", ""))
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
@@ -115,7 +114,7 @@ func listSprintsTool() mcp.Tool {
 }
 
 func handleListSprints(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		scope, err := sprintScope(req)
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil

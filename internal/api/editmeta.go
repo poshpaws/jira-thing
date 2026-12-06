@@ -20,7 +20,7 @@ func FetchEditMeta(conn JiraConnection, issueKey string) (map[string]EditField, 
 	if err := ValidateIssueKey(issueKey); err != nil {
 		return nil, err
 	}
-	req, err := newAuthRequest(conn, APIRequest{
+	req, err := newAuthRequest(conn, Request{
 		Method:   http.MethodGet,
 		Endpoint: conn.BaseURL + IssueEndpoint + "/" + issueKey + "/editmeta",
 	})

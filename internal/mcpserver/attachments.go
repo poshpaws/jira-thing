@@ -4,10 +4,10 @@ import (
 	"context"
 	"fmt"
 
-	"jira-thing/internal/api"
-
 	"github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
+
+	"jira-thing/internal/api"
 )
 
 func registerAttachmentTools(s *server.MCPServer, conn api.JiraConnection) {
@@ -30,7 +30,7 @@ func addAttachmentTool() mcp.Tool {
 }
 
 func handleAddAttachment(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		key, err := req.RequireString("ticket_key")
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil

@@ -39,7 +39,10 @@ func PickTicket(tickets []Ticket) (PickTicketResult, error) {
 	if err != nil {
 		return PickTicketResult{}, fmt.Errorf("running TUI: %w", err)
 	}
-	final := res.(pickerModel)
+	final, err := finalModel[pickerModel](res)
+	if err != nil {
+		return PickTicketResult{}, err
+	}
 	return final.result, nil
 }
 

@@ -43,7 +43,10 @@ func SelectTransition(ticketKey string, options []TransitionOption) (TransitionO
 	if err != nil {
 		return TransitionOption{}, false, fmt.Errorf("running TUI: %w", err)
 	}
-	final := result.(stateModel)
+	final, err := finalModel[stateModel](result)
+	if err != nil {
+		return TransitionOption{}, false, err
+	}
 	return final.picked, final.cancelled, nil
 }
 

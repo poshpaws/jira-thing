@@ -206,7 +206,7 @@ func TestSelfUpdate_Success(t *testing.T) {
 	defer func() { installFn = origInstall }()
 	var installed string
 	installFn = func(tempPath string) error {
-		data, err := os.ReadFile(tempPath)
+		data, err := os.ReadFile(tempPath) //nolint:gosec // G304: path is a test-controlled temp file
 		installed = string(data)
 		return err
 	}
@@ -239,7 +239,7 @@ func TestDownloadToTemp_ChecksumMismatch(t *testing.T) {
 func TestInstallBinary_MovesFileIntoPlace(t *testing.T) {
 	dir := t.TempDir()
 	targetPath := filepath.Join(dir, "jira-thing")
-	if err := os.WriteFile(targetPath, []byte("old binary"), 0o755); err != nil {
+	if err := os.WriteFile(targetPath, []byte("old binary"), 0o600); err != nil {
 		t.Fatalf("seeding target binary: %v", err)
 	}
 
@@ -248,7 +248,7 @@ func TestInstallBinary_MovesFileIntoPlace(t *testing.T) {
 	executableFn = func() (string, error) { return targetPath, nil }
 
 	tempPath := filepath.Join(t.TempDir(), "downloaded")
-	if err := os.WriteFile(tempPath, []byte("new binary"), 0o644); err != nil {
+	if err := os.WriteFile(tempPath, []byte("new binary"), 0o600); err != nil {
 		t.Fatalf("seeding downloaded file: %v", err)
 	}
 
@@ -256,7 +256,7 @@ func TestInstallBinary_MovesFileIntoPlace(t *testing.T) {
 		t.Fatalf("unexpected error: %v", err)
 	}
 
-	got, err := os.ReadFile(targetPath)
+	got, err := os.ReadFile(targetPath) //nolint:gosec // G304: path is under t.TempDir
 	if err != nil {
 		t.Fatalf("reading installed binary: %v", err)
 	}
@@ -277,20 +277,21 @@ func TestInstallBinary_MovesFileIntoPlace(t *testing.T) {
 func TestInstallBinary_UnwritableDirGivesActionableError(t *testing.T) {
 	dir := t.TempDir()
 	targetPath := filepath.Join(dir, "jira-thing")
-	if err := os.WriteFile(targetPath, []byte("old binary"), 0o755); err != nil {
+	if err := os.WriteFile(targetPath, []byte("old binary"), 0o600); err != nil {
 		t.Fatalf("seeding target binary: %v", err)
 	}
-	if err := os.Chmod(dir, 0o555); err != nil {
+	if err := os.Chmod(dir, 0o500); err != nil { //nolint:gosec // G302: read-only dir with traverse bit is the scenario under test
 		t.Fatalf("making dir read-only: %v", err)
 	}
-	defer os.Chmod(dir, 0o755) //nolint:errcheck // best-effort so t.TempDir() cleanup can remove it
+	// Restore owner write so t.TempDir cleanup can remove the directory.
+	t.Cleanup(func() { _ = os.Chmod(dir, 0o700) }) //nolint:gosec // G302: directory needs owner rwx to be removed
 
 	origExecutable := executableFn
 	defer func() { executableFn = origExecutable }()
 	executableFn = func() (string, error) { return targetPath, nil }
 
 	tempPath := filepath.Join(t.TempDir(), "downloaded")
-	if err := os.WriteFile(tempPath, []byte("new binary"), 0o644); err != nil {
+	if err := os.WriteFile(tempPath, []byte("new binary"), 0o600); err != nil {
 		t.Fatalf("seeding downloaded file: %v", err)
 	}
 

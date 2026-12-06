@@ -39,7 +39,7 @@ func TestAssignIssue_Body(t *testing.T) {
 		accountID *string
 		want      any
 	}{
-		{"account", ptr("a1"), "a1"},
+		{"account", new("a1"), "a1"},
 		{"unassign", nil, nil},
 	}
 	for _, tt := range tests {
@@ -69,5 +69,3 @@ func TestAssignIssue_RejectsBadKey(t *testing.T) {
 		t.Error("expected invalid key error")
 	}
 }
-
-func ptr(s string) *string { return &s }

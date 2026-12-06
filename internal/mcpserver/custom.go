@@ -6,9 +6,9 @@ import (
 	"strconv"
 	"strings"
 
-	"jira-thing/internal/ops"
-
 	"github.com/mark3labs/mcp-go/mcp"
+
+	"jira-thing/internal/ops"
 )
 
 // customFieldsHelp describes the custom_fields argument.

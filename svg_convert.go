@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"os/exec"
@@ -43,7 +44,7 @@ func convertSVGAttachments(paths []string) ([]string, []string) {
 // cleanupTempFiles removes any temporary files created during SVG conversion.
 func cleanupTempFiles(paths []string) {
 	for _, p := range paths {
-		os.Remove(p) // #nosec G104 -- best-effort cleanup of temp files
+		_ = os.Remove(p) // #nosec G703 -- best-effort cleanup of temp files this process created
 	}
 }
 
@@ -67,14 +68,14 @@ func convertSVGtoPNG(svgPath string) (string, error) {
 			return "", fmt.Errorf("creating temp file: %w", tmpErr)
 		}
 		pngPath = f.Name()
-		f.Close() // #nosec G104 -- temp file about to be overwritten by rsvg-convert
+		_ = f.Close() // temp file about to be overwritten by rsvg-convert
 	}
 
 	// rsvg-convert -o output.png input.svg
-	cmd := exec.Command(svgConverterCmd, "-o", pngPath, svgPath) // #nosec G204 -- svgConverterCmd is a constant, not user input
+	cmd := exec.CommandContext(context.Background(), svgConverterCmd, "-o", pngPath, svgPath) // #nosec G204 -- svgConverterCmd is a constant, not user input
 	cmd.Stderr = os.Stderr
 	if err := cmd.Run(); err != nil {
-		os.Remove(pngPath) // #nosec G104 -- cleanup on conversion failure
+		_ = os.Remove(pngPath) // cleanup on conversion failure
 		return "", fmt.Errorf("rsvg-convert: %w", err)
 	}
 	return pngPath, nil

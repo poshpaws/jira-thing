@@ -13,6 +13,15 @@ repos:
         language: script
         stages: [commit-msg]
 
+      - id: golangci-lint
+        name: golangci-lint
+        # Runs through make so the pinned golangci-lint version installs on
+        # demand. Check-only: run `make lint-fix` to apply autofixes.
+        entry: make lint
+        language: system
+        pass_filenames: false
+        types: [go]
+
       - id: gosec
         name: gosec security scan
         # gosec's go/packages loader can't yet decode the export-data format

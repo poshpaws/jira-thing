@@ -2,6 +2,7 @@ package api
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"io"
 	"mime/multipart"
@@ -49,7 +50,7 @@ func AddConfluenceAttachment(conn JiraConnection, pageID, filePath string) (Conf
 		return ConfluenceAttachment{}, err
 	}
 	endpoint := fmt.Sprintf("%s%s/%s/child/attachment", conn.BaseURL, confluenceContentEndpoint, pageID)
-	req, err := newAuthRequest(conn, APIRequest{
+	req, err := newAuthRequest(conn, Request{
 		Method:   http.MethodPost,
 		Endpoint: endpoint,
 		Body:     body,
@@ -82,7 +83,7 @@ func buildConfluenceAttachmentBody(filePath string) (io.Reader, string, error) {
 	if err != nil {
 		return nil, "", fmt.Errorf("opening file: %w", err)
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 
 	info, err := file.Stat()
 	if err != nil {
@@ -116,7 +117,7 @@ func ListConfluenceAttachments(conn JiraConnection, pageID string) ([]Confluence
 	}
 	endpoint := fmt.Sprintf("%s%s/%s/child/attachment?limit=100&expand=metadata.mediaType",
 		conn.BaseURL, confluenceContentEndpoint, pageID)
-	req, err := newAuthRequest(conn, APIRequest{Method: http.MethodGet, Endpoint: endpoint})
+	req, err := newAuthRequest(conn, Request{Method: http.MethodGet, Endpoint: endpoint})
 	if err != nil {
 		return nil, err
 	}
@@ -161,7 +162,7 @@ func UpdateConfluenceAttachment(conn JiraConnection, pageID, attachmentID, fileP
 	}
 	endpoint := fmt.Sprintf("%s%s/%s/child/attachment/%s/data",
 		conn.BaseURL, confluenceContentEndpoint, pageID, attachmentID)
-	req, err := newAuthRequest(conn, APIRequest{
+	req, err := newAuthRequest(conn, Request{
 		Method:   http.MethodPost,
 		Endpoint: endpoint,
 		Body:     body,
@@ -192,7 +193,7 @@ func DownloadConfluenceAttachment(conn JiraConnection, downloadPath, destPath st
 	if err := ValidateConnection(conn); err != nil {
 		return err
 	}
-	req, err := http.NewRequest(http.MethodGet, resolveConfluenceDownloadURL(conn.BaseURL, downloadPath), nil)
+	req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, resolveConfluenceDownloadURL(conn.BaseURL, downloadPath), nil)
 	if err != nil {
 		return err
 	}
@@ -222,7 +223,7 @@ func streamAttachmentToFile(req *http.Request, destPath string) error {
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode >= 400 {
 		body, _ := io.ReadAll(io.LimitReader(resp.Body, maxErrBody))
 		return fmt.Errorf("downloading attachment: HTTP %d: %s", resp.StatusCode, bytes.TrimSpace(body))
@@ -240,11 +241,11 @@ func streamAttachmentToFile(req *http.Request, destPath string) error {
 		copyErr = closeErr
 	}
 	if copyErr != nil {
-		os.Remove(destPath) // #nosec G104 -- best-effort cleanup of a partially-written file; the copy error is already being returned
+		_ = os.Remove(destPath) // best-effort cleanup of a partially-written file; the copy error is already being returned
 		return fmt.Errorf("writing %s: %w", destPath, copyErr)
 	}
 	if written > maxConfluenceDownloadSize {
-		os.Remove(destPath) // #nosec G104 -- best-effort cleanup; the size-limit error below is already being returned
+		_ = os.Remove(destPath) // best-effort cleanup; the size-limit error below is already being returned
 		return fmt.Errorf("attachment exceeds %d MB download limit", maxConfluenceDownloadSize/(1024*1024))
 	}
 	return nil

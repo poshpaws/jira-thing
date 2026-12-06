@@ -15,7 +15,9 @@ func namedDir(t *testing.T, files map[string]string) string {
 	t.Helper()
 	dir := t.TempDir()
 	for name, body := range files {
-		os.WriteFile(filepath.Join(dir, name+".json"), []byte(body), 0o600)
+		if err := os.WriteFile(filepath.Join(dir, name+".json"), []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
 	}
 	return dir
 }

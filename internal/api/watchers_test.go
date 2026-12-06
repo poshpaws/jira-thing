@@ -20,8 +20,10 @@ func TestWatchers(t *testing.T) {
 		method, body, query = r.Method, string(b), r.URL.RawQuery
 		w.Header().Set("Content-Type", "application/json")
 		if r.Method == http.MethodGet {
-			json.NewEncoder(w).Encode(map[string]any{"isWatching": true, "watchCount": 1,
-				"watchers": []map[string]any{{"accountId": "a1", "displayName": "Ada"}}})
+			json.NewEncoder(w).Encode(map[string]any{
+				"isWatching": true, "watchCount": 1,
+				"watchers": []map[string]any{{"accountId": "a1", "displayName": "Ada"}},
+			})
 			return
 		}
 		w.WriteHeader(http.StatusNoContent)

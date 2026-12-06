@@ -63,7 +63,10 @@ func BrowseSpace(rootPage PageEntry, fetcher PageFetcher) (BrowseResult, error) 
 	if err != nil {
 		return BrowseResult{}, fmt.Errorf("running browser TUI: %w", err)
 	}
-	final := result.(browserModel)
+	final, err := finalModel[browserModel](result)
+	if err != nil {
+		return BrowseResult{}, err
+	}
 	if final.cancelled || final.err != nil {
 		msg := ""
 		if final.err != nil {

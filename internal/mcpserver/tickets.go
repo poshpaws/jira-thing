@@ -5,15 +5,15 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/mark3labs/mcp-go/mcp"
+	"github.com/mark3labs/mcp-go/server"
+
 	"jira-thing/internal/adf"
 	"jira-thing/internal/api"
 	"jira-thing/internal/config"
 	"jira-thing/internal/ops"
 	"jira-thing/internal/template"
 	"jira-thing/internal/termsafe"
-
-	"github.com/mark3labs/mcp-go/mcp"
-	"github.com/mark3labs/mcp-go/server"
 )
 
 func registerTicketTools(s *server.MCPServer, conn api.JiraConnection) {
@@ -44,7 +44,7 @@ func describeTicketTool() mcp.Tool {
 }
 
 func handleDescribeTicket(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		key, err := req.RequireString("ticket_key")
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
@@ -73,7 +73,7 @@ func myTasksTool() mcp.Tool {
 }
 
 func handleMyTasks(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		staleOnly := req.GetBool("stale_only", false)
 		jql := `assignee = currentUser() AND resolution = Unresolved ORDER BY updated DESC`
 		if staleOnly {
@@ -107,7 +107,7 @@ func lastCommentTool() mcp.Tool {
 }
 
 func handleLastComment(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		key, err := req.RequireString("ticket_key")
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
@@ -137,7 +137,7 @@ func addCommentTool() mcp.Tool {
 }
 
 func handleAddComment(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		key, err := req.RequireString("ticket_key")
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
@@ -204,7 +204,7 @@ func createTicketTool() mcp.Tool {
 }
 
 func handleCreateTicket(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		createReq, err := createRequest(req)
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
@@ -282,7 +282,7 @@ func listTransitionsTool() mcp.Tool {
 }
 
 func handleListTransitions(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		key, err := req.RequireString("ticket_key")
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
@@ -325,7 +325,7 @@ func transitionTicketTool() mcp.Tool {
 }
 
 func handleTransitionTicket(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		key, err := req.RequireString("ticket_key")
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
@@ -371,14 +371,8 @@ func formatIssue(issue map[string]any) string {
 	if updated, ok := fields["updated"].(string); ok && len(updated) >= 10 {
 		fmt.Fprintf(&sb, "**Updated:** %s\n", termsafe.Line(updated[:10]))
 	}
-	if labels, ok := fields["labels"].([]any); ok && len(labels) > 0 {
-		labelStrs := make([]string, 0, len(labels))
-		for _, l := range labels {
-			if s, ok := l.(string); ok {
-				labelStrs = append(labelStrs, s)
-			}
-		}
-		fmt.Fprintf(&sb, "**Labels:** %s\n", strings.Join(termsafe.Lines(labelStrs), ", "))
+	if labels := stringLabels(fields); len(labels) > 0 {
+		fmt.Fprintf(&sb, "**Labels:** %s\n", strings.Join(termsafe.Lines(labels), ", "))
 	}
 
 	sb.WriteString("\n")
@@ -398,6 +392,18 @@ func formatIssue(issue map[string]any) string {
 	}
 
 	return sb.String()
+}
+
+// stringLabels returns the string entries of an issue's labels field.
+func stringLabels(fields map[string]any) []string {
+	raw, _ := fields["labels"].([]any)
+	labels := make([]string, 0, len(raw))
+	for _, l := range raw {
+		if s, ok := l.(string); ok {
+			labels = append(labels, s)
+		}
+	}
+	return labels
 }
 
 func formatSearchResults(result api.SearchResult) string {

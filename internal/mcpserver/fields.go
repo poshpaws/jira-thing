@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"strings"
 
-	"jira-thing/internal/api"
-
 	"github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
+
+	"jira-thing/internal/api"
 )
 
 func registerFieldTools(s *server.MCPServer, conn api.JiraConnection) {
@@ -27,7 +27,7 @@ func listFieldsTool() mcp.Tool {
 }
 
 func handleListFields(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		fields, err := api.FetchFields(conn)
 		if err != nil {
 			return mcp.NewToolResultError(fmt.Sprintf("fetching fields: %v", err)), nil

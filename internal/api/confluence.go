@@ -34,7 +34,7 @@ func FetchConfluencePage(conn JiraConnection, space, title string) (ConfluencePa
 		"?spaceKey=" + url.QueryEscape(space) +
 		"&title=" + url.QueryEscape(title) +
 		"&expand=version"
-	req, err := newAuthRequest(conn, APIRequest{Method: http.MethodGet, Endpoint: endpoint})
+	req, err := newAuthRequest(conn, Request{Method: http.MethodGet, Endpoint: endpoint})
 	if err != nil {
 		return ConfluencePage{}, err
 	}
@@ -65,7 +65,7 @@ func FetchConfluencePageBody(conn JiraConnection, pageID string) (ConfluencePage
 		return ConfluencePageWithBody{}, err
 	}
 	endpoint := fmt.Sprintf("%s%s/%s?expand=body.storage,version", conn.BaseURL, confluenceContentEndpoint, pageID)
-	req, err := newAuthRequest(conn, APIRequest{Method: http.MethodGet, Endpoint: endpoint})
+	req, err := newAuthRequest(conn, Request{Method: http.MethodGet, Endpoint: endpoint})
 	if err != nil {
 		return ConfluencePageWithBody{}, err
 	}
@@ -96,7 +96,7 @@ func FetchConfluencePageByID(conn JiraConnection, pageID string) (ConfluencePage
 		return ConfluencePage{}, err
 	}
 	endpoint := fmt.Sprintf("%s%s/%s?expand=version", conn.BaseURL, confluenceContentEndpoint, pageID)
-	req, err := newAuthRequest(conn, APIRequest{Method: http.MethodGet, Endpoint: endpoint})
+	req, err := newAuthRequest(conn, Request{Method: http.MethodGet, Endpoint: endpoint})
 	if err != nil {
 		return ConfluencePage{}, err
 	}
@@ -126,7 +126,7 @@ func ListChildPages(conn JiraConnection, parentID string) ([]ConfluencePageWithB
 	}
 	endpoint := fmt.Sprintf("%s%s/%s/child/page?expand=body.storage,version&limit=100",
 		conn.BaseURL, confluenceContentEndpoint, parentID)
-	req, err := newAuthRequest(conn, APIRequest{Method: http.MethodGet, Endpoint: endpoint})
+	req, err := newAuthRequest(conn, Request{Method: http.MethodGet, Endpoint: endpoint})
 	if err != nil {
 		return nil, err
 	}
@@ -165,7 +165,7 @@ func ListChildPagesSummary(conn JiraConnection, parentID string) ([]ConfluencePa
 	}
 	endpoint := fmt.Sprintf("%s%s/%s/child/page?expand=version&limit=100",
 		conn.BaseURL, confluenceContentEndpoint, parentID)
-	req, err := newAuthRequest(conn, APIRequest{Method: http.MethodGet, Endpoint: endpoint})
+	req, err := newAuthRequest(conn, Request{Method: http.MethodGet, Endpoint: endpoint})
 	if err != nil {
 		return nil, err
 	}
@@ -208,7 +208,7 @@ func CreateConfluencePage(conn JiraConnection, spaceKey, title, parentID, body s
 	if err != nil {
 		return ConfluencePage{}, err
 	}
-	req, err := newAuthRequest(conn, APIRequest{
+	req, err := newAuthRequest(conn, Request{
 		Method:   http.MethodPost,
 		Endpoint: conn.BaseURL + confluenceContentEndpoint,
 		Body:     bytes.NewReader(payload),
@@ -250,7 +250,7 @@ func UpdateConfluencePage(conn JiraConnection, id string, version int, title, bo
 	if err != nil {
 		return err
 	}
-	req, err := newAuthRequest(conn, APIRequest{
+	req, err := newAuthRequest(conn, Request{
 		Method:   http.MethodPut,
 		Endpoint: fmt.Sprintf("%s%s/%s", conn.BaseURL, confluenceContentEndpoint, id),
 		Body:     bytes.NewReader(payload),

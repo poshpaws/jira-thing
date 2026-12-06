@@ -53,8 +53,10 @@ func runWatchChange(args []string, watch bool) {
 // reportWatch prints who is (or would be) watching or not.
 func reportWatch(res ops.WatchResult, watch, jsonOut bool) {
 	if jsonOut {
-		printJSONLine(watchJSON{jsonResult: jsonResult{Key: res.Key, URL: res.URL, Status: res.Status},
-			AccountID: res.User.AccountID, DisplayName: res.User.DisplayName})
+		printJSONLine(watchJSON{
+			jsonResult: jsonResult{Key: res.Key, URL: res.URL, Status: res.Status},
+			AccountID:  res.User.AccountID, DisplayName: res.User.DisplayName,
+		})
 		return
 	}
 	prefix := ""

@@ -69,9 +69,10 @@ var localOnly = map[string]bool{
 	"menu": true, "state": true, "open": true, "epic": true, "conf": true, "sprint": true, "board": true, "project": true, "release": true, "worklog": true,
 }
 
-// dispatchers names the functions whose switch statements define commands,
-// and the prefix their cases are reported under.
-var dispatchers = map[string]string{"main": "", "runEpic": "epic ", "runConf": "conf ", "runSprint": "sprint ", "runBoard": "board ", "runProject": "project ", "runRelease": "release ", "runWorklog": "worklog "}
+// dispatchers names the functions whose switch statements define
+// subcommands, and the prefix their cases are reported under. Top-level
+// commands come from commandTable instead.
+var dispatchers = map[string]string{"runEpic": "epic ", "runConf": "conf ", "runSprint": "sprint ", "runBoard": "board ", "runProject": "project ", "runRelease": "release ", "runWorklog": "worklog "}
 
 func TestEveryCommandHasMCPTools(t *testing.T) {
 	tools := mcpsrv.NewServer("test", api.JiraConnection{}).ListTools()
@@ -105,13 +106,16 @@ func TestCommandToolsHasNoStaleEntries(t *testing.T) {
 	}
 }
 
-// cliCommands parses the dispatch switches and returns each command's
-// primary name (the first string in its case clause), with subcommands
-// prefixed by their parent command.
+// cliCommands returns each command's primary name: top-level commands from
+// commandTable, and subcommands (the first string in each case clause of the
+// dispatch switches) prefixed by their parent command.
 func cliCommands(t *testing.T) []string {
 	t.Helper()
 	fset := token.NewFileSet()
 	var cmds []string
+	for _, c := range commandTable() {
+		cmds = append(cmds, c.names[0])
+	}
 	for _, file := range []string{"main.go", "epic.go", "sprint.go", "catalogue.go", "worklog.go"} {
 		f, err := parser.ParseFile(fset, file, nil, 0)
 		if err != nil {

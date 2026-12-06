@@ -158,13 +158,13 @@ func TestRenderDescribe_StripsEscapesFromJiraText(t *testing.T) {
 	issue := map[string]any{
 		"key": "PROJ-1",
 		"fields": map[string]any{
-			"summary":  "Fix\x1b]0;pwned\x07 it‮",
+			"summary":  "Fix\x1b]0;pwned\x07 it\u202e",
 			"status":   map[string]any{"name": "Open\x1b[2J"},
 			"assignee": map[string]any{"displayName": "Eve\x1b[8m"},
 		},
 	}
 	out := captureStdout(func() { renderDescribe(issue, true, false) })
-	for _, bad := range []rune{'\x1b', '\x07', '‮'} {
+	for _, bad := range []rune{'\x1b', '\x07', '\u202e'} {
 		if strings.ContainsRune(out, bad) {
 			t.Errorf("control character %q survived: %q", bad, out)
 		}

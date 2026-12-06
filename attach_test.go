@@ -38,8 +38,12 @@ func TestRunAttach_MultipleFilesViaFFlag(t *testing.T) {
 	dir := t.TempDir()
 	path1 := filepath.Join(dir, "a.txt")
 	path2 := filepath.Join(dir, "b.txt")
-	os.WriteFile(path1, []byte("a"), 0o600)
-	os.WriteFile(path2, []byte("b"), 0o600)
+	if err := os.WriteFile(path1, []byte("a"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path2, []byte("b"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 
 	out := captureStdout(func() { runAttach([]string{"PROJ-1", "-f", path1, "-f", path2}) })
 	if len(uploaded) != 2 {

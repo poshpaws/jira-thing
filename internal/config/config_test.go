@@ -11,7 +11,9 @@ import (
 func TestLoad_ValidConfig(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "jira-thing.json")
-	os.WriteFile(path, []byte(`{"toil_marker":"TOIL_LABEL","toil_team":"SEC_TEAM"}`), 0o644)
+	if err := os.WriteFile(path, []byte(`{"toil_marker":"TOIL_LABEL","toil_team":"SEC_TEAM"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
 
 	old := ConfigPath
 	ConfigPath = func() string { return path }
@@ -46,7 +48,9 @@ func TestLoad_MissingFile(t *testing.T) {
 func TestLoad_InvalidJSON(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "jira-thing.json")
-	os.WriteFile(path, []byte(`not json`), 0o644)
+	if err := os.WriteFile(path, []byte(`not json`), 0o600); err != nil {
+		t.Fatal(err)
+	}
 
 	old := ConfigPath
 	ConfigPath = func() string { return path }
@@ -75,7 +79,9 @@ func TestLoad_EmptyPath(t *testing.T) {
 func TestLoad_ConfluenceFields(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "jira-thing.json")
-	os.WriteFile(path, []byte(`{"confluence_space":"ENG","ticket_hanger":"Toil Tracker"}`), 0o644)
+	if err := os.WriteFile(path, []byte(`{"confluence_space":"ENG","ticket_hanger":"Toil Tracker"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
 
 	old := ConfigPath
 	ConfigPath = func() string { return path }

@@ -54,8 +54,10 @@ func listServer(t *testing.T, body *map[string]any) {
 		json.NewDecoder(r.Body).Decode(body)
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]any{"isLast": true, "issues": []map[string]any{
-			{"key": "PROJ-1", "fields": map[string]any{"summary": "=HYPERLINK(\"x\")", "status": map[string]any{"name": "Open"},
-				"issuetype": map[string]any{"name": "Bug"}, "updated": "2026-11-16T09:00:00.000+0000"}},
+			{"key": "PROJ-1", "fields": map[string]any{
+				"summary": "=HYPERLINK(\"x\")", "status": map[string]any{"name": "Open"},
+				"issuetype": map[string]any{"name": "Bug"}, "updated": "2026-11-16T09:00:00.000+0000",
+			}},
 			{"key": "PROJ-2", "fields": map[string]any{"summary": "Second, with comma", "status": map[string]any{"name": "Done"}}},
 		}})
 	}))

@@ -6,12 +6,12 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/mark3labs/mcp-go/mcp"
+	"github.com/mark3labs/mcp-go/server"
+
 	"jira-thing/internal/api"
 	"jira-thing/internal/config"
 	"jira-thing/internal/ops"
-
-	"github.com/mark3labs/mcp-go/mcp"
-	"github.com/mark3labs/mcp-go/server"
 )
 
 func registerTemplateTools(s *server.MCPServer, conn api.JiraConnection) {
@@ -39,7 +39,7 @@ func fetchTemplateTool() mcp.Tool {
 }
 
 func handleFetchTemplate(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		key, err := req.RequireString("ticket_key")
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
@@ -81,14 +81,18 @@ func createTicketsBatchTool() mcp.Tool {
 }
 
 func handleCreateTicketsBatch(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		raw, err := req.RequireString("tickets")
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
 		}
+		const badTickets = "tickets must be a non-empty JSON array of ticket objects"
 		var entries []map[string]any
-		if err := json.Unmarshal([]byte(raw), &entries); err != nil || len(entries) == 0 {
-			return mcp.NewToolResultError("tickets must be a non-empty JSON array of ticket objects"), nil
+		if err := json.Unmarshal([]byte(raw), &entries); err != nil {
+			return mcp.NewToolResultError(fmt.Sprintf("%s: %v", badTickets, err)), nil
+		}
+		if len(entries) == 0 {
+			return mcp.NewToolResultError(badTickets), nil
 		}
 		cfg, err := config.Load()
 		if err != nil {

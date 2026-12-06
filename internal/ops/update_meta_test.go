@@ -46,11 +46,9 @@ func startMeta(t *testing.T, j *metaJira) api.JiraConnection {
 	return api.JiraConnection{BaseURL: srv.URL, Email: "a@b.c", APIToken: "tok"}
 }
 
-func points(v float64) *float64 { return &v }
-
 func TestUpdateTicket_TypeAndPoints(t *testing.T) {
 	j := &metaJira{extra: []string{"customfield_10308"}}
-	res, err := UpdateTicket(startMeta(t, j), UpdateRequest{Key: "K-1", IssueType: "task", StoryPoints: points(0.5)}, false)
+	res, err := UpdateTicket(startMeta(t, j), UpdateRequest{Key: "K-1", IssueType: "task", StoryPoints: new(0.5)}, false)
 	if err != nil || res.IssueType != "Task" || res.PointsField != "customfield_10308" || j.metaHit != 1 {
 		t.Fatalf("res=%+v metaHit=%d err=%v", res, j.metaHit, err)
 	}
@@ -63,7 +61,7 @@ func TestUpdateTicket_TypeAndPoints(t *testing.T) {
 func TestUpdateTicket_ConfiguredPointsFieldFirst(t *testing.T) {
 	j := &metaJira{extra: []string{"customfield_10016", "customfield_12345"}}
 	pf := StoryPointFields(config.Config{StoryPointsField: "customfield_12345"})
-	res, err := UpdateTicket(startMeta(t, j), UpdateRequest{Key: "K-1", StoryPoints: points(3), PointFields: pf}, true)
+	res, err := UpdateTicket(startMeta(t, j), UpdateRequest{Key: "K-1", StoryPoints: new(float64(3)), PointFields: pf}, true)
 	if err != nil || res.PointsField != "customfield_12345" || res.Status != StatusDryRun || len(j.puts) != 0 {
 		t.Errorf("res=%+v puts=%v err=%v", res, j.puts, err)
 	}
@@ -79,8 +77,8 @@ func TestUpdateTicket_MetaErrors(t *testing.T) {
 			var u *UnknownIssueTypeError
 			return errors.As(err, &u) && strings.Contains(err.Error(), "Bug, Task") && strings.Contains(err.Error(), "Move")
 		}},
-		{"no points field", UpdateRequest{Key: "K-1", StoryPoints: points(1)}, func(err error) bool { return errors.Is(err, ErrNoPointsField) }},
-		{"negative points", UpdateRequest{Key: "K-1", StoryPoints: points(-1)}, func(err error) bool { return errors.Is(err, ErrBadStoryPoints) }},
+		{"no points field", UpdateRequest{Key: "K-1", StoryPoints: new(float64(1))}, func(err error) bool { return errors.Is(err, ErrNoPointsField) }},
+		{"negative points", UpdateRequest{Key: "K-1", StoryPoints: new(float64(-1))}, func(err error) bool { return errors.Is(err, ErrBadStoryPoints) }},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

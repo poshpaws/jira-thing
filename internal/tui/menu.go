@@ -40,7 +40,10 @@ func SelectMenuOption(title string, options []MenuOption) (int, bool, error) {
 	if err != nil {
 		return 0, false, fmt.Errorf("running TUI: %w", err)
 	}
-	final := result.(menuModel)
+	final, err := finalModel[menuModel](result)
+	if err != nil {
+		return 0, false, err
+	}
 	return final.picked, final.cancelled, nil
 }
 

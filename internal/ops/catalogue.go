@@ -77,7 +77,7 @@ func (f ReleaseFilter) keeps(v api.ProjectVersion) bool {
 	if v.Archived && !f.IncludeArchived {
 		return false
 	}
-	return !(v.Released && f.UnreleasedOnly)
+	return !v.Released || !f.UnreleasedOnly
 }
 
 // ReleaseStatus is one word for a release's state, for both front ends.

@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"jira-thing/internal/api"
-
 	"github.com/mark3labs/mcp-go/mcp"
+
+	"jira-thing/internal/api"
 )
 
 func init() {
@@ -122,6 +122,7 @@ func TestFormatIssue_NoLinksOmitsSection(t *testing.T) {
 // dedupeServer fakes search and create, counting creates. searchStatus 200
 // answers with one open ticket summarised "Fix the thing".
 func dedupeServer(t *testing.T, searchStatus int, creates *int) *httptest.Server {
+	t.Helper()
 	return httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		if strings.HasSuffix(r.URL.Path, api.SearchEndpoint) {

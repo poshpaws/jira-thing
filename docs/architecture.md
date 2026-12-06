@@ -31,7 +31,7 @@ flowchart LR
 
 - A new feature is built in this order: `internal/ops` function with tests, then the MCP tool, then the CLI command, then the TUI/menu entry where one applies.
 - MCP handlers and CLI `run*` functions do not call `internal/api` to change anything; they call `internal/ops`.
-- `parity_test.go` parses the CLI dispatch switches and fails if a command has no mapped MCP tool, unless it is listed as local-only (`version`, `completion`, `menu`, `state`, `open`, ...).
+- Top-level commands are registered in `commandTable` (commands.go): primary name, aliases, run func. `parity_test.go` reads that table plus the sub-command dispatch switches and fails if a command has no mapped MCP tool, unless it is listed as local-only (`version`, `completion`, `menu`, `state`, `open`, ...).
 
 ## Package Responsibilities
 
@@ -109,7 +109,7 @@ High-level summary — see **[`docs/dfd.md`](dfd.md)** for full Yourdon–DeMarc
 
 ```mermaid
 flowchart TD
-    CLI["main.go\n(subcommand dispatch)"]
+    CLI["main.go + commands.go\n(command table dispatch)"]
 
     CLI -->|"GetCredentials()"| Auth["internal/auth\nload / prompt / store"]
     CLI -->|"FetchIssue()"| API["internal/api\nHTTP client"]
@@ -151,7 +151,7 @@ flowchart TD
 | `epic explore`, `sprint explore` | `tui.ShowExplorer`: a sidebar of `ExplorerGroup`s and an issue table, loading each group in the background through a `GroupLoader` (`ops.ListEpicIssues`, `ops.ListSprintIssues`) and caching it. A quick action ends the program; `runExplorer` performs it with the table's `performQuickAction`, then reopens on the same group |
 | `-profile NAME <command>` | `applyGlobalFlags` (globalflags.go) removes the option and calls `profile.Select`, which sets `JIRA_THING_PROFILE` so `serve-mcp` and other child processes inherit it; `auth` reads `key@NAME` keychain entries and `config.Load` overlays `profiles[NAME]` |
 | `describe <KEY> -comments N` | Defaults to `ops.DefaultDescribeComments` (1) in the CLI, `describe_ticket` and the table/explorer view; `-raw` keeps 0 unless `-comments` is given, so its JSON stays the bare issue. `ops.DescribeTicket` adds the newest N comments in one request (`orderBy=-created`, reversed to read oldest first); `ops.CommentsMarkdown` renders them for both the CLI and `describe_ticket` |
-| `completion bash\|zsh` | Commands, aliases and sub-commands; `completion_test.go` parses every dispatch switch so a new command or alias without completion fails the build |
+| `completion bash\|zsh` | Commands, aliases and sub-commands; `completion_test.go` checks every `commandTable` name and alias plus every sub-command dispatch switch, so a new command or alias without completion fails the build |
 | `describe <KEY>` | Render a ticket's fields, linked tickets (`api.ParseIssueLinks`) and description as markdown |
 | `link-types [-json]` | List the instance's issue link types, read live via `FetchIssueLinkTypes` |
 | `link <OUTWARD> <INWARD> -type T` | Create an issue link; `-type` is matched against the live link types (`mcpserver.FindLinkType`) and a missing/unknown type exits with that list |
@@ -178,3 +178,7 @@ flowchart TD
 - **Markdown→ADF conversion** (`internal/adf`) — comment and description text is parsed as markdown with [goldmark](https://github.com/yuin/goldmark) (Table and Strikethrough extensions enabled) and converted to structured ADF nodes (`heading`, `bulletList`, `orderedList`, `codeBlock`, `blockquote`, `table`, `rule`, marks for strong/em/code/strike/link) before posting. Previously the whole text was sent as a single plain-text node, so markdown appeared raw in the Jira web UI. `adf.FromMarkdown` is the inverse of `adf.ToMarkdown`.
 - **Duplicate guard** (`ops.DedupeGuard`, `api.FindOpenIssueBySummary`) — JQL's `~` is a fuzzy text match, so it only narrows the candidates and an exact summary comparison decides. The guard fails closed: if the check can't complete, nothing is created. A batch also remembers what the run created, because a fresh ticket isn't in Jira's search index for about 3 seconds (measured once on Jira Cloud). Across separate runs that gap is unguarded: an immediate retry still creates a duplicate.
 - **Two-call last-comment fetch** — `FetchLastComment` first requests one comment to read `total`, then requests `startAt=total-1` to fetch the last without downloading all comments.
+
+## Linting
+
+`make lint` runs golangci-lint (pinned in the Makefile, config in `.golangci.yml`, shared with terrathing). It is check-only; `make lint-fix` applies formatter and safe autofixes. Complexity limits: gocyclo 13, gocognit 15, funlen 120 lines / 80 statements. Test-only relaxations (errcheck, forcetypeassert, gosec G104, gocyclo/gocognit in `_test.go`) and the disabled linters each carry a reason in the config. `//nolint` directives must name the linter and give a reason (`nolintlint`).

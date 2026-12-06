@@ -47,10 +47,10 @@ func columnHeaders(cols []string) []string {
 func printTicketTable(conn api.JiraConnection, issues []map[string]any, cols []string, headers bool) {
 	w := tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)
 	if headers {
-		fmt.Fprintln(w, strings.Join(columnHeaders(cols), "\t"))
+		_, _ = fmt.Fprintln(w, strings.Join(columnHeaders(cols), "\t"))
 	}
 	for _, issue := range issues {
-		fmt.Fprintln(w, strings.Join(ops.TicketRow(conn, issue, cols), "\t"))
+		_, _ = fmt.Fprintln(w, strings.Join(ops.TicketRow(conn, issue, cols), "\t"))
 	}
 	if err := w.Flush(); err != nil {
 		fatal("writing table: %v", err)

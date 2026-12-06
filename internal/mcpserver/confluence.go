@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"strings"
 
-	"jira-thing/internal/api"
-
 	"github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
+
+	"jira-thing/internal/api"
 )
 
 func registerConfluenceTools(s *server.MCPServer, conn api.JiraConnection) {
@@ -32,7 +32,7 @@ func confluenceBrowseTool() mcp.Tool {
 }
 
 func handleConfluenceBrowse(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		pageID, err := req.RequireString("page_id")
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
@@ -67,7 +67,7 @@ func confluenceGetPageTool() mcp.Tool {
 }
 
 func handleConfluenceGetPage(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		pageID := req.GetString("page_id", "")
 		space := req.GetString("space", "")
 		title := req.GetString("title", "")
@@ -117,38 +117,20 @@ func confluenceCreatePageTool() mcp.Tool {
 }
 
 func handleConfluenceCreatePage(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-		space, err := req.RequireString("space")
+	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		args, err := requireStrings(req, "space", "parent_id", "title", "content")
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
 		}
-		parentID, err := req.RequireString("parent_id")
-		if err != nil {
-			return mcp.NewToolResultError(err.Error()), nil
-		}
-		title, err := req.RequireString("title")
-		if err != nil {
-			return mcp.NewToolResultError(err.Error()), nil
-		}
-		content, err := req.RequireString("content")
-		if err != nil {
-			return mcp.NewToolResultError(err.Error()), nil
-		}
+		space, parentID, title := args[0], args[1], args[2]
+		storage := markdownToStorageBody(args[3])
 
-		storage := markdownToStorageBody(content)
-
-		// Check if page already exists — update instead of create.
-		children, listErr := api.ListChildPagesSummary(conn, parentID)
-		if listErr == nil {
-			for _, child := range children {
-				if child.Title == title {
-					updateErr := api.UpdateConfluencePage(conn, child.ID, child.Version, title, storage)
-					if updateErr != nil {
-						return mcp.NewToolResultError(fmt.Sprintf("updating existing page: %v", updateErr)), nil
-					}
-					return mcp.NewToolResultText(fmt.Sprintf("Updated existing page: %s (ID: %s, version: %d → %d)", title, child.ID, child.Version, child.Version+1)), nil
-				}
+		// Page already exists under this parent: update instead of create.
+		if child, ok := findChildPage(conn, parentID, title); ok {
+			if err := api.UpdateConfluencePage(conn, child.ID, child.Version, title, storage); err != nil {
+				return mcp.NewToolResultError(fmt.Sprintf("updating existing page: %v", err)), nil
 			}
+			return mcp.NewToolResultText(fmt.Sprintf("Updated existing page: %s (ID: %s, version: %d → %d)", title, child.ID, child.Version, child.Version+1)), nil
 		}
 
 		page, err := api.CreateConfluencePage(conn, space, title, parentID, storage)
@@ -157,6 +139,35 @@ func handleConfluenceCreatePage(conn api.JiraConnection) server.ToolHandlerFunc 
 		}
 		return mcp.NewToolResultText(fmt.Sprintf("Created page: %s (ID: %s)", title, page.ID)), nil
 	}
+}
+
+// findChildPage returns the child of parentID titled title, if any. A failed
+// listing is treated as "not found" so the caller falls back to creating.
+func findChildPage(conn api.JiraConnection, parentID, title string) (api.ConfluencePage, bool) {
+	children, err := api.ListChildPagesSummary(conn, parentID)
+	if err != nil {
+		return api.ConfluencePage{}, false
+	}
+	for _, child := range children {
+		if child.Title == title {
+			return child, true
+		}
+	}
+	return api.ConfluencePage{}, false
+}
+
+// requireStrings reads each named required string argument, in order,
+// stopping at the first one that is missing.
+func requireStrings(req mcp.CallToolRequest, names ...string) ([]string, error) {
+	vals := make([]string, 0, len(names))
+	for _, name := range names {
+		v, err := req.RequireString(name)
+		if err != nil {
+			return nil, err
+		}
+		vals = append(vals, v)
+	}
+	return vals, nil
 }
 
 // --- confluence_update_page ---
@@ -176,7 +187,7 @@ func confluenceUpdatePageTool() mcp.Tool {
 }
 
 func handleConfluenceUpdatePage(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		pageID, err := req.RequireString("page_id")
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
