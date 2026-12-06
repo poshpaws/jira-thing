@@ -89,6 +89,8 @@ func renderExportNode(state *confluenceExportState, n *html.Node, ctx renderCtx)
 		// Unrecognised wrapper (div, span, ac:rich-text-body, ac:layout*, ...) —
 		// pass through to its children rather than dropping the content.
 		renderExportChildren(state, n, ctx)
+	case html.ErrorNode, html.DocumentNode, html.CommentNode, html.DoctypeNode, html.RawNode:
+		// Dropped: no visible content in the export.
 	}
 }
 
@@ -190,6 +192,8 @@ func plainTextBodyContent(n *html.Node) string {
 			sb.WriteString(strings.TrimSuffix(strings.TrimPrefix(c.Data, "[CDATA["), "]]"))
 		case html.TextNode:
 			sb.WriteString(c.Data)
+		case html.ErrorNode, html.DocumentNode, html.ElementNode, html.DoctypeNode, html.RawNode:
+			// Not part of a plain-text body.
 		}
 	}
 	return sb.String()

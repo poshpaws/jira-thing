@@ -6,12 +6,12 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/mattn/go-isatty"
+
 	"jira-thing/internal/api"
 	"jira-thing/internal/ops"
 	"jira-thing/internal/termsafe"
 	"jira-thing/internal/tui"
-
-	"github.com/mattn/go-isatty"
 )
 
 const assignUsage = "usage: jira-thing assign <TICKET-KEY> <me|unassign|default|NAME|EMAIL|ACCOUNT_ID> [-dry-run] [-json]"

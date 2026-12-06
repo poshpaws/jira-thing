@@ -5,11 +5,11 @@ import (
 	"fmt"
 	"strings"
 
-	"jira-thing/internal/config"
-	"jira-thing/internal/ops"
-
 	"github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
+
+	"jira-thing/internal/config"
+	"jira-thing/internal/ops"
 )
 
 // --- list_templates ---
@@ -24,7 +24,7 @@ func listTemplatesTool() mcp.Tool {
 }
 
 func handleListTemplates() server.ToolHandlerFunc {
-	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(_ context.Context, _ mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		cfg, err := config.Load()
 		if err != nil {
 			return mcp.NewToolResultError(fmt.Sprintf("loading config: %v", err)), nil

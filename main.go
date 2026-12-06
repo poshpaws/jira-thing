@@ -6,11 +6,15 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/charmbracelet/lipgloss"
+	"github.com/mark3labs/mcp-go/server"
 
 	"jira-thing/internal/adf"
 	"jira-thing/internal/api"
@@ -22,9 +26,6 @@ import (
 	"jira-thing/internal/termsafe"
 	"jira-thing/internal/tui"
 	vercheck "jira-thing/internal/version"
-
-	"github.com/charmbracelet/lipgloss"
-	"github.com/mark3labs/mcp-go/server"
 )
 
 // storyPointFields lists the field IDs point-check reads story points from;
@@ -56,100 +57,13 @@ func main() {
 		printUsage()
 		os.Exit(1)
 	}
-	switch os.Args[1] {
-	case "version", "--version", "-v":
-		fmt.Println("jira-thing " + version)
-	case "check-update", "cu":
-		fmt.Println(vercheck.CheckMessage(version))
-	case "self-update", "su":
-		runSelfUpdate()
-	case "help", "--help", "-h":
-		printUsage()
-	case "template", "te":
-		runTemplate(os.Args[2:])
-	case "create", "cr":
-		runCreate(os.Args[2:])
-	case "my-tasks", "mt":
-		runMyTasks(os.Args[2:])
-	case "list", "ls":
-		runList(os.Args[2:])
-	case "state", "sta":
-		runState(os.Args[2:])
-	case "assign", "as":
-		runAssign(os.Args[2:])
-	case "transition", "tr":
-		runTransition(os.Args[2:])
-	case "menu", "m":
-		runMenu()
-	case "epic":
-		runEpic(os.Args[2:])
-	case "sprint", "sp":
-		runSprint(os.Args[2:])
-	case "worklog", "wl":
-		runWorklog(os.Args[2:])
-	case "delete":
-		runDelete(os.Args[2:])
-	case "clone":
-		runClone(os.Args[2:])
-	case "me":
-		runMe(os.Args[2:])
-	case "watch":
-		runWatch(os.Args[2:])
-	case "unwatch":
-		runUnwatch(os.Args[2:])
-	case "watchers":
-		runWatchers(os.Args[2:])
-	case "board":
-		runBoard(os.Args[2:])
-	case "project":
-		runProject(os.Args[2:])
-	case "release":
-		runRelease(os.Args[2:])
-	case "open", "o":
-		runOpen(os.Args[2:])
-	case "update", "up":
-		runUpdate(os.Args[2:])
-	case "edit", "ed":
-		runEdit(os.Args[2:])
-	case "last-comment", "lc":
-		runLastComment(os.Args[2:])
-	case "attach", "at":
-		runAttach(os.Args[2:])
-	case "describe", "de":
-		runDescribe(os.Args[2:])
-	case "link-types", "lt":
-		runLinkTypes(os.Args[2:])
-	case "link", "ln":
-		runLink(os.Args[2:])
-	case "unlink", "ul":
-		runUnlink(os.Args[2:])
-	case "remote-link", "rl":
-		runRemoteLink(os.Args[2:])
-	case "clear-auth":
-		if err := auth.ClearCredentials(); err != nil {
-			fatal("clearing credentials: %v", err)
-		}
-	case "point-check", "pc":
-		runPointCheck()
-	case "toil-check", "toil", "tc":
-		runToilCheck()
-	case "toil-sync", "ts":
-		runToilSync()
-	case "conf":
-		runConf(os.Args[2:])
-	case "subtask", "st":
-		runSubtask(os.Args[2:])
-	case "serve-mcp":
-		runServeMCP()
-	case "diagnose", "diag":
-		runDiagnose(os.Args[2:])
-	case "completion":
-		runCompletion(os.Args[2:])
-	default:
+	run, ok := lookupCommand(os.Args[1])
+	if !ok {
 		fmt.Fprintf(os.Stderr, "unknown command: %s\n", os.Args[1])
 		printUsage()
 		os.Exit(1)
 	}
+	run(os.Args[2:])
 }
 
 // runSelfUpdate downloads and installs the latest GitHub release in place of the running binary.
@@ -662,7 +576,7 @@ func openEditor() (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("creating temp file: %w", err)
 	}
-	defer os.Remove(f.Name())
+	defer func() { _ = os.Remove(f.Name()) }()
 	if err := f.Close(); err != nil {
 		return "", fmt.Errorf("closing temp file: %w", err)
 	}
@@ -670,7 +584,7 @@ func openEditor() (string, error) {
 	// $EDITOR is user-supplied by design (same pattern as git, kubectl).
 	// strings.Fields splits args without shell involvement, preventing injection.
 	parts := strings.Fields(editor)
-	cmd := exec.Command(parts[0], append(parts[1:], f.Name())...) // #nosec G204 G702
+	cmd := exec.CommandContext(context.Background(), parts[0], append(parts[1:], f.Name())...) // #nosec G204 G702
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
 	if err := cmd.Run(); err != nil {
 		return "", fmt.Errorf("editor exited with error: %w", err)
@@ -1330,9 +1244,7 @@ func fetchParentFields(conn api.JiraConnection, parentKey string) map[string]any
 // When description is non-empty, it is converted to ADF and set as the ticket body.
 func buildSubtaskFields(parentKey string, inherited map[string]any, task parsedTask) map[string]any {
 	fields := make(map[string]any, len(inherited)+4)
-	for k, v := range inherited {
-		fields[k] = v
-	}
+	maps.Copy(fields, inherited)
 	fields["issuetype"] = map[string]any{"name": "Sub-task"}
 	fields["parent"] = map[string]any{"key": parentKey}
 	fields["summary"] = task.Summary

@@ -3,11 +3,11 @@ package mcpserver
 import (
 	"fmt"
 
+	"github.com/mark3labs/mcp-go/mcp"
+
 	"jira-thing/internal/config"
 	"jira-thing/internal/ops"
 	"jira-thing/internal/termsafe"
-
-	"github.com/mark3labs/mcp-go/mcp"
 )
 
 // createFollowUpOptions are create_ticket's arguments applied once the

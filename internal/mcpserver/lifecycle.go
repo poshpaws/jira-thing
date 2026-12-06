@@ -6,13 +6,13 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/mark3labs/mcp-go/mcp"
+	"github.com/mark3labs/mcp-go/server"
+
 	"jira-thing/internal/api"
 	"jira-thing/internal/ops"
 	"jira-thing/internal/template"
 	"jira-thing/internal/termsafe"
-
-	"github.com/mark3labs/mcp-go/mcp"
-	"github.com/mark3labs/mcp-go/server"
 )
 
 func registerLifecycleTools(s *server.MCPServer, conn api.JiraConnection) {
@@ -46,7 +46,7 @@ func whoamiTool() mcp.Tool {
 }
 
 func handleWhoami(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(_ context.Context, _ mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		me, err := ops.WhoAmI(conn)
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
@@ -73,7 +73,7 @@ func deleteTicketTool() mcp.Tool {
 }
 
 func handleDeleteTicket(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		key, err := req.RequireString("ticket_key")
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
@@ -130,7 +130,7 @@ func cloneTicketTool() mcp.Tool {
 }
 
 func handleCloneTicket(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		cloneReq, err := cloneRequest(req)
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
@@ -192,7 +192,7 @@ func addWorklogTool() mcp.Tool {
 }
 
 func handleAddWorklog(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		key, err := req.RequireString("ticket_key")
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil

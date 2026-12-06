@@ -139,7 +139,8 @@ func SyncToilPages(conn api.JiraConnection, cfg config.Config, issues []map[stri
 
 // syncTicketPage creates or updates the child page for one issue.
 func syncTicketPage(conn api.JiraConnection, space, parentID string, issue map[string]any,
-	existing map[string]api.ConfluencePageWithBody) (PageSync, error) {
+	existing map[string]api.ConfluencePageWithBody,
+) (PageSync, error) {
 	key := str(issue, "key")
 	body := renderTicketPage(issue, extractNotes(existing[key].Body))
 	if child, ok := existing[key]; ok {

@@ -30,7 +30,7 @@ func downloadToTemp(ctx context.Context, assetURL string, expectedSum []byte) (s
 	if err != nil {
 		return "", err
 	}
-	defer body.Close()
+	defer func() { _ = body.Close() }()
 
 	tempPath, sum, err := writeToTempFile(body)
 	if err != nil {
@@ -99,7 +99,7 @@ func installBinary(tempPath string) error {
 	}
 	if err := moveFile(tempPath, targetPath); err != nil {
 		if rerr := os.Rename(oldPath, targetPath); rerr != nil {
-			return fmt.Errorf("update failed (%v), and restoring the previous binary also failed (%v) — %s may now be missing; restore it manually from %s", err, rerr, targetPath, oldPath)
+			return fmt.Errorf("update failed (%w), and restoring the previous binary also failed (%w) — %s may now be missing; restore it manually from %s", err, rerr, targetPath, oldPath)
 		}
 		return explainInstallError(targetPath, err)
 	}
@@ -133,18 +133,21 @@ func copyFile(src, dst string) error {
 	if err != nil {
 		return err
 	}
-	defer in.Close()
+	defer func() { _ = in.Close() }()
 
 	out, err := os.OpenFile(dst, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o755) // #nosec G302,G304 -- replacement executable
 	if err != nil {
 		return err
 	}
-	defer out.Close()
-
 	if _, err := io.Copy(out, in); err != nil {
+		_ = out.Close()
 		return err
 	}
 	if err := out.Sync(); err != nil {
+		_ = out.Close()
+		return err
+	}
+	if err := out.Close(); err != nil {
 		return err
 	}
 	_ = os.Remove(src)

@@ -5,12 +5,12 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/mark3labs/mcp-go/mcp"
+	"github.com/mark3labs/mcp-go/server"
+
 	"jira-thing/internal/api"
 	"jira-thing/internal/config"
 	"jira-thing/internal/ops"
-
-	"github.com/mark3labs/mcp-go/mcp"
-	"github.com/mark3labs/mcp-go/server"
 )
 
 func registerPointCheckTools(s *server.MCPServer, conn api.JiraConnection) {
@@ -26,7 +26,7 @@ func checkStoryPointsTool() mcp.Tool {
 }
 
 func handleCheckStoryPoints(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(_ context.Context, _ mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		cfg, err := config.Load()
 		if err != nil {
 			return mcp.NewToolResultError(fmt.Sprintf("loading config: %v", err)), nil

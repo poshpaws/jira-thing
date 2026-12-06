@@ -16,7 +16,7 @@ func DeleteIssue(conn JiraConnection, issueKey string, cascade bool) error {
 	if cascade {
 		endpoint = conn.BaseURL + IssueEndpoint + "/" + issueKey + "?deleteSubtasks=true"
 	}
-	req, err := newAuthRequest(conn, APIRequest{
+	req, err := newAuthRequest(conn, Request{
 		Method:   http.MethodDelete,
 		Endpoint: endpoint,
 	})
@@ -41,7 +41,7 @@ func AddWorklog(conn JiraConnection, issueKey, timeSpent string, comment map[str
 	if err != nil {
 		return err
 	}
-	req, err := newAuthRequest(conn, APIRequest{
+	req, err := newAuthRequest(conn, Request{
 		Method:   http.MethodPost,
 		Endpoint: conn.BaseURL + IssueEndpoint + "/" + issueKey + "/worklog",
 		Body:     bytes.NewReader(body),

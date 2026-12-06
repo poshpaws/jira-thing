@@ -47,10 +47,11 @@ func containsAll(s string, subs ...string) bool {
 	return true
 }
 
-// completionDispatchers maps each function whose switch defines commands to
-// the command it completes sub-commands for ("" for top-level commands).
+// completionDispatchers maps each function whose switch defines sub-commands
+// to the command it completes them for. Top-level commands come from
+// commandTable and are checked by TestCompletion_CoversEveryTopLevelCommand.
 var completionDispatchers = map[string]string{
-	"main": "", "runEpic": "epic", "runSprint": "sprint", "runBoard": "board", "runProject": "project",
+	"runEpic": "epic", "runSprint": "sprint", "runBoard": "board", "runProject": "project",
 	"runRelease": "release", "runWorklog": "worklog", "runConf": "conf", "runCompletion": "completion",
 }
 
@@ -127,5 +128,19 @@ func TestRunCompletion_Subcommands(t *testing.T) {
 	}
 	if !strings.Contains(zsh, "worklog|wl) compadd add ;;") {
 		t.Errorf("zsh sub-commands missing:\n%s", zsh)
+	}
+}
+
+func TestCompletion_CoversEveryTopLevelCommand(t *testing.T) {
+	top := completionFor("")
+	for _, c := range commandTable() {
+		for _, name := range c.names {
+			if strings.HasPrefix(name, "-") { // -h, --version: flags, not commands
+				continue
+			}
+			if !slices.Contains(top, name) {
+				t.Errorf("top-level command %q is missing from shell completion", name)
+			}
+		}
 	}
 }

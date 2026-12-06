@@ -3,6 +3,7 @@ package ops
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"strings"
 
 	"jira-thing/internal/api"
@@ -78,9 +79,7 @@ func mergeCustom(conn api.JiraConnection, fields map[string]any, values []Custom
 	if err != nil {
 		return err
 	}
-	for id, v := range custom {
-		fields[id] = v
-	}
+	maps.Copy(fields, custom)
 	return nil
 }
 

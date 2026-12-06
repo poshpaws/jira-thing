@@ -3,12 +3,13 @@ package mcpserver
 import (
 	"context"
 	"fmt"
-
-	"jira-thing/internal/adf"
-	"jira-thing/internal/api"
+	"maps"
 
 	"github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
+
+	"jira-thing/internal/adf"
+	"jira-thing/internal/api"
 )
 
 // subtaskInheritFields are the parent ticket fields copied onto each subtask,
@@ -38,7 +39,7 @@ func createSubtaskTool() mcp.Tool {
 }
 
 func handleCreateSubtask(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		parentKey, err := req.RequireString("parent_key")
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
@@ -88,9 +89,7 @@ func fetchInheritedFields(conn api.JiraConnection, parentKey string) (map[string
 // buildSubtaskFields assembles the fields map for creating a single subtask.
 func buildSubtaskFields(parentKey string, inherited map[string]any, summary, description string) map[string]any {
 	fields := make(map[string]any, len(inherited)+3)
-	for k, v := range inherited {
-		fields[k] = v
-	}
+	maps.Copy(fields, inherited)
 	fields["summary"] = summary
 	fields["issuetype"] = map[string]any{"name": "Sub-task"}
 	fields["parent"] = map[string]any{"key": parentKey}

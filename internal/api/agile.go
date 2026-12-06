@@ -69,7 +69,7 @@ func FetchSprintIssues(conn JiraConnection, sprintID int, jql string) (SearchRes
 		params.Set("jql", jql)
 	}
 	endpoint := fmt.Sprintf("%s/rest/agile/1.0/sprint/%d/issue?%s", conn.BaseURL, sprintID, params.Encode())
-	req, err := newAuthRequest(conn, APIRequest{Method: http.MethodGet, Endpoint: endpoint})
+	req, err := newAuthRequest(conn, Request{Method: http.MethodGet, Endpoint: endpoint})
 	if err != nil {
 		return SearchResult{}, err
 	}
@@ -89,7 +89,7 @@ func AddIssuesToSprint(conn JiraConnection, sprintID int, issueKeys []string) er
 		return err
 	}
 	endpoint := fmt.Sprintf("%s/rest/agile/1.0/sprint/%d/issue", conn.BaseURL, sprintID)
-	req, err := newAuthRequest(conn, APIRequest{
+	req, err := newAuthRequest(conn, Request{
 		Method:   http.MethodPost,
 		Endpoint: endpoint,
 		Body:     bytes.NewReader(payload),

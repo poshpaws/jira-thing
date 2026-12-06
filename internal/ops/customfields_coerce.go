@@ -60,7 +60,7 @@ func coerceArray(conn api.JiraConnection, items, raw string) (any, error) {
 		return nil, fmt.Errorf("list of %q isn't supported", items)
 	}
 	var out []any
-	for _, part := range strings.Split(raw, ",") {
+	for part := range strings.SplitSeq(raw, ",") {
 		if part = strings.TrimSpace(part); part == "" {
 			continue
 		}

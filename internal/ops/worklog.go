@@ -46,8 +46,10 @@ func LogWork(conn api.JiraConnection, req WorklogRequest, dryRun bool) (WorklogR
 	if req.Comment != "" {
 		comment = adf.FromMarkdown(req.Comment)
 	}
-	res := WorklogResult{Key: req.Key, URL: IssueURL(conn, req.Key), TimeSpent: req.TimeSpent, Status: StatusLogged,
-		Payload: worklogPayload(req.TimeSpent, comment)}
+	res := WorklogResult{
+		Key: req.Key, URL: IssueURL(conn, req.Key), TimeSpent: req.TimeSpent, Status: StatusLogged,
+		Payload: worklogPayload(req.TimeSpent, comment),
+	}
 	if dryRun {
 		res.Status = StatusDryRun
 		return res, nil

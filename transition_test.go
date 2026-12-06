@@ -9,6 +9,7 @@ import (
 )
 
 func transitionsHandler(t *testing.T, onPost func(body map[string]any)) http.HandlerFunc {
+	t.Helper()
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		switch {

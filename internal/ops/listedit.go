@@ -20,8 +20,8 @@ type ListEdit struct {
 func ParseListEdit(s string) (ListEdit, error) {
 	s = strings.TrimSpace(s)
 	edit := ListEdit{Value: strings.TrimPrefix(s, "+")}
-	if strings.HasPrefix(s, "-") {
-		edit = ListEdit{Remove: true, Value: strings.TrimPrefix(s, "-")}
+	if after, ok := strings.CutPrefix(s, "-"); ok {
+		edit = ListEdit{Remove: true, Value: after}
 	}
 	if edit.Value = strings.TrimSpace(edit.Value); edit.Value == "" {
 		return ListEdit{}, fmt.Errorf("%w: %q", ErrEmptyListEdit, s)

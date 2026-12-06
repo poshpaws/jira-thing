@@ -20,7 +20,7 @@ func mockConfUploadConfig(t *testing.T, srv *httptest.Server) func() {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "jira-thing.json")
 	data := `{"confluence_space":"ENG","confluence_url":"` + srv.URL + `","confluence_base_page_id":"1"}`
-	if err := os.WriteFile(path, []byte(data), 0o644); err != nil {
+	if err := os.WriteFile(path, []byte(data), 0o600); err != nil {
 		t.Fatalf("writing config: %v", err)
 	}
 	old := config.ConfigPath
@@ -32,7 +32,7 @@ func writeTestMarkdown(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
 	path := filepath.Join(dir, "doc.md")
-	if err := os.WriteFile(path, []byte("# Hello\n\nBody text.\n"), 0o644); err != nil {
+	if err := os.WriteFile(path, []byte("# Hello\n\nBody text.\n"), 0o600); err != nil {
 		t.Fatalf("writing markdown: %v", err)
 	}
 	return path

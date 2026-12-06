@@ -7,10 +7,10 @@ import (
 	"os"
 	"strings"
 
-	"jira-thing/internal/profile"
-
 	gokeyring "github.com/zalando/go-keyring"
 	"golang.org/x/term"
+
+	"jira-thing/internal/profile"
 )
 
 const (
@@ -44,7 +44,8 @@ type systemKeyring struct{}
 
 func (systemKeyring) Get(key string) (string, error) { return gokeyring.Get(keyringService, key) }
 func (systemKeyring) Set(key, value string) error    { return gokeyring.Set(keyringService, key, value) }
-func (systemKeyring) Delete(key string) error        { return gokeyring.Delete(keyringService, key) }
+
+func (systemKeyring) Delete(key string) error { return gokeyring.Delete(keyringService, key) }
 
 // backend is the active keyring implementation; replaced in tests.
 var backend Keyring = systemKeyring{}

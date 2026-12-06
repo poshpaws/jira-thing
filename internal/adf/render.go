@@ -2,8 +2,9 @@ package adf
 
 import (
 	"fmt"
-	"jira-thing/internal/termsafe"
 	"strings"
+
+	"jira-thing/internal/termsafe"
 )
 
 // ToMarkdown converts an Atlassian Document Format node tree to markdown.

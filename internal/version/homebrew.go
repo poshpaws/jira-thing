@@ -14,7 +14,7 @@ var ErrHomebrewManaged = errors.New("jira-thing was installed with Homebrew; run
 func checkNotHomebrew() error {
 	path, err := executableFn()
 	if err != nil {
-		return nil // installBinary reports this with context later
+		return nil //nolint:nilerr // not fatal here: installBinary reports this with context later
 	}
 	if resolved, err := filepath.EvalSymlinks(path); err == nil {
 		path = resolved

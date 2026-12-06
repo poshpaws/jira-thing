@@ -18,6 +18,7 @@ type linkRequests struct {
 // linksHandler fakes the Jira link endpoints: link types, issue-link create/delete,
 // the issuelinks lookup UnlinkIssues performs, and remote-link create.
 func linksHandler(t *testing.T, rec *linkRequests) http.HandlerFunc {
+	t.Helper()
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		switch {
@@ -48,6 +49,7 @@ func linksHandler(t *testing.T, rec *linkRequests) http.HandlerFunc {
 // startLinksServer starts a fake Jira and points credentials at it; call the
 // returned func to tear both down.
 func startLinksServer(t *testing.T) (*linkRequests, func()) {
+	t.Helper()
 	rec := &linkRequests{}
 	srv := httptest.NewTLSServer(linksHandler(t, rec))
 	restore := mockCreds(srv.URL)

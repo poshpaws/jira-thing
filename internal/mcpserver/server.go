@@ -1,9 +1,9 @@
 package mcpserver
 
 import (
-	"jira-thing/internal/api"
-
 	"github.com/mark3labs/mcp-go/server"
+
+	"jira-thing/internal/api"
 )
 
 //go:generate go run ./gendocs

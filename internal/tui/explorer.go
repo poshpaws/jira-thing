@@ -70,7 +70,11 @@ func ShowExplorer(title string, groups []ExplorerGroup, load GroupLoader, start 
 	if err != nil {
 		return ExplorerResult{}, fmt.Errorf("running explorer: %w", err)
 	}
-	return final.(explorerModel).result, nil
+	m, err := finalModel[explorerModel](final)
+	if err != nil {
+		return ExplorerResult{}, err
+	}
+	return m.result, nil
 }
 
 // newExplorerModel builds the model with the cursor on start (clamped).

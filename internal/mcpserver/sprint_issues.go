@@ -5,12 +5,12 @@ import (
 	"fmt"
 	"strconv"
 
+	"github.com/mark3labs/mcp-go/mcp"
+	"github.com/mark3labs/mcp-go/server"
+
 	"jira-thing/internal/api"
 	"jira-thing/internal/ops"
 	"jira-thing/internal/template"
-
-	"github.com/mark3labs/mcp-go/mcp"
-	"github.com/mark3labs/mcp-go/server"
 )
 
 // sprintOptions are the arguments that pick a sprint: a selector or an ID,
@@ -43,7 +43,7 @@ func listSprintIssuesTool() mcp.Tool {
 }
 
 func handleListSprintIssues(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		scope, err := sprintScope(req)
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
@@ -85,7 +85,7 @@ func addToSprintTool() mcp.Tool {
 }
 
 func handleAddToSprint(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		keysStr, err := req.RequireString("ticket_keys")
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil

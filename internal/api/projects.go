@@ -6,6 +6,7 @@ import (
 	"regexp"
 )
 
+// Jira project endpoint paths, relative to the instance base URL.
 const (
 	ProjectSearchEndpoint = "/rest/api/3/project/search"
 	ProjectEndpoint       = "/rest/api/3/project"

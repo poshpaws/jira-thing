@@ -7,6 +7,7 @@ import (
 	"net/http"
 )
 
+// Jira issue-link endpoint paths, relative to the instance base URL.
 const (
 	IssueLinkEndpoint     = "/rest/api/3/issueLink"
 	IssueLinkTypeEndpoint = "/rest/api/3/issueLinkType"
@@ -30,7 +31,7 @@ type issueLinkTypesResponse struct {
 
 // FetchIssueLinkTypes returns every issue link type configured on the Jira instance.
 func FetchIssueLinkTypes(conn JiraConnection) ([]IssueLinkType, error) {
-	req, err := newAuthRequest(conn, APIRequest{
+	req, err := newAuthRequest(conn, Request{
 		Method:   http.MethodGet,
 		Endpoint: conn.BaseURL + IssueLinkTypeEndpoint,
 	})
@@ -56,7 +57,7 @@ func LinkIssues(conn JiraConnection, outwardKey, inwardKey, linkTypeName string)
 	if err != nil {
 		return err
 	}
-	req, err := newAuthRequest(conn, APIRequest{
+	req, err := newAuthRequest(conn, Request{
 		Method:   http.MethodPost,
 		Endpoint: conn.BaseURL + IssueLinkEndpoint,
 		Body:     bytes.NewReader(payload),
@@ -89,7 +90,7 @@ func UnlinkIssues(conn JiraConnection, issueKey, otherKey string) error {
 	if err != nil {
 		return err
 	}
-	req, err := newAuthRequest(conn, APIRequest{
+	req, err := newAuthRequest(conn, Request{
 		Method:   http.MethodDelete,
 		Endpoint: conn.BaseURL + IssueLinkEndpoint + "/" + linkID,
 	})
@@ -104,7 +105,7 @@ func findIssueLinkID(conn JiraConnection, issueKey, otherKey string) (string, er
 	if err := ValidateIssueKey(issueKey); err != nil {
 		return "", err
 	}
-	req, err := newAuthRequest(conn, APIRequest{
+	req, err := newAuthRequest(conn, Request{
 		Method:   http.MethodGet,
 		Endpoint: conn.BaseURL + IssueEndpoint + "/" + issueKey + "?fields=issuelinks",
 	})
@@ -137,7 +138,7 @@ func AddRemoteLink(conn JiraConnection, issueKey, url, title string) error {
 	if err != nil {
 		return err
 	}
-	req, err := newAuthRequest(conn, APIRequest{
+	req, err := newAuthRequest(conn, Request{
 		Method:   http.MethodPost,
 		Endpoint: conn.BaseURL + IssueEndpoint + "/" + issueKey + "/remotelink",
 		Body:     bytes.NewReader(payload),

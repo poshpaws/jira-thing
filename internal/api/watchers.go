@@ -28,7 +28,7 @@ func FetchWatchers(conn JiraConnection, issueKey string) (Watchers, error) {
 	if err != nil {
 		return Watchers{}, err
 	}
-	req, err := newAuthRequest(conn, APIRequest{Method: http.MethodGet, Endpoint: endpoint})
+	req, err := newAuthRequest(conn, Request{Method: http.MethodGet, Endpoint: endpoint})
 	if err != nil {
 		return Watchers{}, err
 	}
@@ -47,7 +47,7 @@ func AddWatcher(conn JiraConnection, issueKey, accountID string) error {
 	if err != nil {
 		return err
 	}
-	req, err := newAuthRequest(conn, APIRequest{Method: http.MethodPost, Endpoint: endpoint, Body: bytes.NewReader(body)})
+	req, err := newAuthRequest(conn, Request{Method: http.MethodPost, Endpoint: endpoint, Body: bytes.NewReader(body)})
 	if err != nil {
 		return err
 	}
@@ -62,7 +62,7 @@ func RemoveWatcher(conn JiraConnection, issueKey, accountID string) error {
 		return err
 	}
 	endpoint += "?" + url.Values{"accountId": {accountID}}.Encode()
-	req, err := newAuthRequest(conn, APIRequest{Method: http.MethodDelete, Endpoint: endpoint})
+	req, err := newAuthRequest(conn, Request{Method: http.MethodDelete, Endpoint: endpoint})
 	if err != nil {
 		return err
 	}

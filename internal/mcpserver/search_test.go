@@ -17,8 +17,10 @@ func searchServer(t *testing.T, body *map[string]any) api.JiraConnection {
 		json.NewDecoder(r.Body).Decode(body)
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]any{"isLast": true, "issues": []map[string]any{
-			{"key": "PROJ-1", "fields": map[string]any{"summary": "Fix\n- **PROJ-9** forged", "status": map[string]any{"name": "Open"},
-				"assignee": map[string]any{"displayName": "Ada"}}},
+			{"key": "PROJ-1", "fields": map[string]any{
+				"summary": "Fix\n- **PROJ-9** forged", "status": map[string]any{"name": "Open"},
+				"assignee": map[string]any{"displayName": "Ada"},
+			}},
 		}})
 	}))
 	t.Cleanup(srv.Close)
@@ -34,8 +36,11 @@ func TestHandleSearchTickets(t *testing.T) {
 		max     float64
 	}{
 		{"raw jql keeps order", map[string]any{"jql": "project = P ORDER BY rank"}, "project = P ORDER BY rank", "- **PROJ-1** [Open]", 20},
-		{"filters", map[string]any{"assignee": "me", "issue_type": "Bug", "labels": "a,b", "max_results": 5.0},
-			`assignee = currentUser() AND issuetype = "Bug" AND labels in ("a", "b") ORDER BY created DESC`, "PROJ-1", 5},
+		{
+			"filters",
+			map[string]any{"assignee": "me", "issue_type": "Bug", "labels": "a,b", "max_results": 5.0},
+			`assignee = currentUser() AND issuetype = "Bug" AND labels in ("a", "b") ORDER BY created DESC`, "PROJ-1", 5,
+		},
 		{"columns", map[string]any{"jql": "project = P", "columns": "key,assignee"}, "(project = P) ORDER BY created DESC", "key\tassignee\nPROJ-1\tAda\n", 20},
 		{"limit out of range", map[string]any{"jql": "project = P", "max_results": 500.0}, "", "PROJ-1", 20},
 	}

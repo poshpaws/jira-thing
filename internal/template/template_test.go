@@ -177,7 +177,7 @@ func TestLoad_StripsExcludedFieldsFromFile(t *testing.T) {
 		"customfield_10037": "should-not-load",
 	}
 	data, _ := json.Marshal(tmpl)
-	if err := os.WriteFile(path, data, 0o644); err != nil {
+	if err := os.WriteFile(path, data, 0o600); err != nil {
 		t.Fatal(err)
 	}
 
@@ -205,7 +205,7 @@ func TestLoad_StripsAnyCustomFieldFromFile(t *testing.T) {
 		"customfield_99999": "unknown-future-field",
 	}
 	data, _ := json.Marshal(tmpl)
-	if err := os.WriteFile(path, data, 0o644); err != nil {
+	if err := os.WriteFile(path, data, 0o600); err != nil {
 		t.Fatal(err)
 	}
 
@@ -252,7 +252,10 @@ func TestSave_CreatesValidJSON(t *testing.T) {
 	if _, err := template.Save(tmpl, path); err != nil {
 		t.Fatalf("Save: %v", err)
 	}
-	data, _ := os.ReadFile(path)
+	data, err := os.ReadFile(path) //nolint:gosec // G304: path is under t.TempDir
+	if err != nil {
+		t.Fatal(err)
+	}
 	var roundTripped map[string]any
 	if err := json.Unmarshal(data, &roundTripped); err != nil {
 		t.Fatalf("invalid JSON: %v", err)
@@ -269,7 +272,7 @@ func TestLoad_FileNotFound(t *testing.T) {
 func TestLoad_InvalidJSON(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "bad.json")
-	if err := os.WriteFile(path, []byte("{not valid json"), 0o644); err != nil {
+	if err := os.WriteFile(path, []byte("{not valid json"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	_, err := template.Load(path)
@@ -308,14 +311,7 @@ func TestLoad_DefaultFallbackErrorListsPaths(t *testing.T) {
 
 func TestLoad_FallbackCWD(t *testing.T) {
 	dir := t.TempDir()
-	orig, err := os.Getwd()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Chdir(dir); err != nil {
-		t.Fatal(err)
-	}
-	defer os.Chdir(orig) //nolint:errcheck
+	t.Chdir(dir)
 
 	tmpl := map[string]any{"project": map[string]any{"key": "CWD"}}
 	if _, err := template.Save(tmpl, filepath.Join(dir, "ticket_template.json")); err != nil {

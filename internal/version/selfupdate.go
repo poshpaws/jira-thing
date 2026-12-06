@@ -210,7 +210,7 @@ func verifyManifestSignature(manifest, signature []byte) error {
 
 // parseChecksum finds the "sha256sum  filename" line for assetName in a checksums.txt.
 func parseChecksum(manifest []byte, assetName string) ([]byte, error) {
-	for _, line := range strings.Split(string(manifest), "\n") {
+	for line := range strings.SplitSeq(string(manifest), "\n") {
 		fields := strings.Fields(line)
 		if len(fields) != 2 || fields[1] != assetName {
 			continue
@@ -246,7 +246,7 @@ func fetchBounded(ctx context.Context, rawURL string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer rc.Close()
+	defer func() { _ = rc.Close() }()
 	var buf bytes.Buffer
 	if _, err := io.Copy(&buf, io.LimitReader(rc, maxAssetBytes)); err != nil {
 		return nil, err

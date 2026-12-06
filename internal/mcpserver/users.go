@@ -6,11 +6,11 @@ import (
 	"fmt"
 	"strings"
 
-	"jira-thing/internal/api"
-	"jira-thing/internal/ops"
-
 	"github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
+
+	"jira-thing/internal/api"
+	"jira-thing/internal/ops"
 )
 
 // assigneeHelp describes the values every assignee argument accepts.
@@ -36,7 +36,7 @@ func searchUsersTool() mcp.Tool {
 }
 
 func handleSearchUsers(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		query, err := req.RequireString("query")
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
@@ -82,7 +82,7 @@ func assignTicketTool() mcp.Tool {
 }
 
 func handleAssignTicket(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		key, err := req.RequireString("ticket_key")
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
@@ -101,8 +101,7 @@ func handleAssignTicket(conn api.JiraConnection) server.ToolHandlerFunc {
 
 // assignErrorText adds a pointer to search_users when the name was ambiguous.
 func assignErrorText(err error) string {
-	var amb *ops.AmbiguousUserError
-	if errors.As(err, &amb) {
+	if _, ok := errors.AsType[*ops.AmbiguousUserError](err); ok {
 		return err.Error() + "\nRetry with one of the account IDs above."
 	}
 	return err.Error()

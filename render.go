@@ -6,13 +6,13 @@ import (
 	"os"
 	"strings"
 
+	"github.com/charmbracelet/glamour"
+	"github.com/mattn/go-isatty"
+
 	"jira-thing/internal/adf"
 	"jira-thing/internal/api"
 	"jira-thing/internal/ops"
 	"jira-thing/internal/termsafe"
-
-	"github.com/charmbracelet/glamour"
-	"github.com/mattn/go-isatty"
 )
 
 // shouldRenderPlain reports whether output should skip ANSI styling entirely —

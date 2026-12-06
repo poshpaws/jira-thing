@@ -4,11 +4,11 @@ import (
 	"context"
 	"fmt"
 
-	"jira-thing/internal/api"
-	"jira-thing/internal/template"
-
 	"github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
+
+	"jira-thing/internal/api"
+	"jira-thing/internal/template"
 )
 
 func registerEpicTools(s *server.MCPServer, conn api.JiraConnection) {
@@ -32,7 +32,7 @@ func listEpicsTool() mcp.Tool {
 }
 
 func handleListEpics(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		project, err := req.RequireString("project")
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
@@ -71,7 +71,7 @@ func createEpicTool() mcp.Tool {
 }
 
 func handleCreateEpic(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		project, err := req.RequireString("project")
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
@@ -108,7 +108,7 @@ func listEpicIssuesTool() mcp.Tool {
 }
 
 func handleListEpicIssues(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		epicKey, err := req.RequireString("epic_key")
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
@@ -142,7 +142,7 @@ func addToEpicTool() mcp.Tool {
 }
 
 func handleAddToEpic(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		epicKey, err := req.RequireString("epic_key")
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
@@ -176,7 +176,7 @@ func removeFromEpicTool() mcp.Tool {
 }
 
 func handleRemoveFromEpic(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		keysStr, err := req.RequireString("ticket_keys")
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil

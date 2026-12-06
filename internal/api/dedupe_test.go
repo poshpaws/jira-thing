@@ -14,6 +14,7 @@ import (
 // searchServer fakes the search endpoint, returning one issue per summary
 // (keyed PROJ-1, PROJ-2, ...) and recording the JQL it was sent.
 func searchServer(t *testing.T, jql *string, summaries ...string) *httptest.Server {
+	t.Helper()
 	return httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost || !strings.HasSuffix(r.URL.Path, api.SearchEndpoint) {
 			t.Errorf("unexpected request: %s %s", r.Method, r.URL.Path)

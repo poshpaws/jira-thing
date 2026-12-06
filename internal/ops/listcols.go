@@ -55,7 +55,7 @@ func ParseColumns(s string) ([]string, error) {
 		return DefaultColumns, nil
 	}
 	var cols []string
-	for _, c := range strings.Split(s, ",") {
+	for c := range strings.SplitSeq(s, ",") {
 		c = strings.ToLower(strings.TrimSpace(c))
 		if _, ok := listColumns[c]; !ok {
 			return nil, fmt.Errorf("unknown column %q; choose from %s", c, strings.Join(ColumnNames(), ", "))

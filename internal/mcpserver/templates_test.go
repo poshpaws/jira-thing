@@ -6,13 +6,14 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 
+	"github.com/mark3labs/mcp-go/mcp"
+
 	"jira-thing/internal/api"
 	"jira-thing/internal/ops"
-
-	"github.com/mark3labs/mcp-go/mcp"
 )
 
 // batchServer creates tickets PROJ-1, PROJ-2, ... and counts the creates.
@@ -29,7 +30,7 @@ func batchServer(t *testing.T, creates *int) *httptest.Server {
 		}
 		*creates++
 		w.WriteHeader(http.StatusCreated)
-		json.NewEncoder(w).Encode(map[string]any{"key": "PROJ-" + string(rune('0'+*creates))})
+		json.NewEncoder(w).Encode(map[string]any{"key": "PROJ-" + strconv.Itoa(*creates)})
 	}))
 	t.Cleanup(srv.Close)
 	return srv

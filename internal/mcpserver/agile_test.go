@@ -10,10 +10,10 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/mark3labs/mcp-go/server"
+
 	"jira-thing/internal/api"
 	"jira-thing/internal/config"
-
-	"github.com/mark3labs/mcp-go/server"
 )
 
 // agileServer fakes boards, sprints and sprint issues, counting sprint POSTs.

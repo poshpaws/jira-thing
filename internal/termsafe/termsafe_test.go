@@ -11,10 +11,10 @@ func TestClean(t *testing.T) {
 		{"ANSI CSI neutralised", "x\x1b[2Jy", "x[2Jy"},
 		{"OSC title and BEL removed", "\x1b]0;pwned\x07ok", "]0;pwnedok"},
 		{"C1 CSI removed", "a\u009b31mb", "a31mb"},
-		{"bidi override removed", "user‮gnp.exe", "usergnp.exe"},
-		{"bidi isolates removed", "a⁦b⁩c", "abc"},
+		{"bidi override removed", "user\u202egnp.exe", "usergnp.exe"},
+		{"bidi isolates removed", "a\u2066b\u2069c", "abc"},
 		{"bidi marks removed", "a\u200Eb\u200Fc\u061Cd", "abcd"},
-		{"line separators removed", "a b c", "abc"},
+		{"line separators removed", "a\u2028b\u2029c", "abc"},
 		{"emoji ZWJ kept", "👩‍💻", "👩‍💻"},
 	}
 	for _, tt := range tests {

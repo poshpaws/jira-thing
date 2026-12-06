@@ -32,6 +32,7 @@ type Ticket struct {
 // as opposed to the normal multi-select-then-quit flow.
 type TableActionKind string
 
+// Quick-action kinds; ActionNone means a normal selection.
 const (
 	ActionNone       TableActionKind = ""
 	ActionView       TableActionKind = "view"
@@ -89,7 +90,10 @@ func ShowTable(tickets []Ticket) ([]Ticket, error) {
 		return nil, fmt.Errorf("running TUI: %w", err)
 	}
 
-	final := result.(model)
+	final, err := finalModel[model](result)
+	if err != nil {
+		return nil, err
+	}
 	return final.selected, nil
 }
 
@@ -114,7 +118,10 @@ func ShowTableWithQuickActions(tickets []Ticket, fetcher TicketFetcher) (TableRe
 		return TableResult{}, fmt.Errorf("running TUI: %w", err)
 	}
 
-	final := result.(model)
+	final, err := finalModel[model](result)
+	if err != nil {
+		return TableResult{}, err
+	}
 	return TableResult{Selected: final.selected, Action: final.quickAction, Key: final.quickKey}, nil
 }
 
@@ -162,40 +169,52 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case refreshMsg:
 		return m.handleRefresh(msg), nil
 	case tea.KeyMsg:
-		switch msg.String() {
-		case "?":
-			m.showHelp = !m.showHelp
-			return m, nil
-		case "esc":
-			if m.showHelp {
-				m.showHelp = false
-				return m, nil
-			}
-			m.quitting = true
-			return m, tea.Quit
-		case "q", "ctrl+c":
-			m.quitting = true
-			return m, tea.Quit
-		case "enter", " ":
-			m.toggleSelection()
-		case "s":
-			m.quitting = true
-			return m, tea.Quit
-		case "v", "o", "m", "c", "ctrl+k":
-			if action, ok := quickActionFor(msg.String()); m.quickActionsEnabled && ok {
-				m.recordQuickAction(action)
-				return m, tea.Quit
-			}
-		case "ctrl+r":
-			if m.quickActionsEnabled && m.fetcher != nil && !m.refreshing {
-				m.refreshing = true
-				return m, m.refreshCmd()
-			}
+		next, cmd, handled := m.handleKey(msg.String())
+		if handled {
+			return next, cmd
 		}
+		m = next
 	}
 	var cmd tea.Cmd
 	m.table, cmd = m.table.Update(msg)
 	return m, cmd
+}
+
+// handleKey applies a keypress. handled reports whether the key was fully
+// consumed; when false the caller passes the key on to the table widget.
+func (m model) handleKey(key string) (next model, cmd tea.Cmd, handled bool) {
+	switch key {
+	case "?":
+		m.showHelp = !m.showHelp
+		return m, nil, true
+	case "esc":
+		if m.showHelp {
+			m.showHelp = false
+			return m, nil, true
+		}
+		return m.quit()
+	case "q", "ctrl+c", "s":
+		return m.quit()
+	case "enter", " ":
+		m.toggleSelection()
+	case "v", "o", "m", "c", "ctrl+k":
+		if action, ok := quickActionFor(key); m.quickActionsEnabled && ok {
+			m.recordQuickAction(action)
+			return m, tea.Quit, true
+		}
+	case "ctrl+r":
+		if m.quickActionsEnabled && m.fetcher != nil && !m.refreshing {
+			m.refreshing = true
+			return m, m.refreshCmd(), true
+		}
+	}
+	return m, nil, false
+}
+
+// quit marks the model as finished and stops the program.
+func (m model) quit() (model, tea.Cmd, bool) {
+	m.quitting = true
+	return m, tea.Quit, true
 }
 
 // refreshCmd asynchronously re-runs the fetcher and reports the result as a refreshMsg.

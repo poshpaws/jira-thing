@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"strings"
 
-	"jira-thing/internal/termsafe"
-
 	"github.com/charmbracelet/lipgloss"
+
+	"jira-thing/internal/termsafe"
 )
 
 const (

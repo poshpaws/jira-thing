@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"jira-thing/internal/api"
-
 	"github.com/mark3labs/mcp-go/server"
+
+	"jira-thing/internal/api"
 )
 
 // lifecycleServer fakes issue fetch, create, delete, worklog and myself,

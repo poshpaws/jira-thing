@@ -27,7 +27,7 @@ type User struct {
 // matches query. Jira hides emails the caller's privacy settings don't expose.
 func SearchUsers(conn JiraConnection, query string, maxResults int) ([]User, error) {
 	params := url.Values{"query": {query}, "maxResults": {strconv.Itoa(maxResults)}}
-	req, err := newAuthRequest(conn, APIRequest{
+	req, err := newAuthRequest(conn, Request{
 		Method:   http.MethodGet,
 		Endpoint: conn.BaseURL + UserSearchEndpoint + "?" + params.Encode(),
 	})
@@ -48,7 +48,7 @@ func AssignIssue(conn JiraConnection, issueKey string, accountID *string) error 
 	if err != nil {
 		return err
 	}
-	req, err := newAuthRequest(conn, APIRequest{
+	req, err := newAuthRequest(conn, Request{
 		Method:   http.MethodPut,
 		Endpoint: conn.BaseURL + IssueEndpoint + "/" + issueKey + "/assignee",
 		Body:     bytes.NewReader(body),
