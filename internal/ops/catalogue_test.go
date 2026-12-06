@@ -50,7 +50,7 @@ func TestListReleases_Filters(t *testing.T) {
 	conn := catalogueJira(t, false)
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			versions, err := ListReleases(conn, tt.filter)
+			versions, err := ListReleases(t.Context(), conn, tt.filter)
 			names := []string{}
 			for _, v := range versions {
 				names = append(names, v.Name)
@@ -63,18 +63,18 @@ func TestListReleases_Filters(t *testing.T) {
 }
 
 func TestListReleases_NeedsProject(t *testing.T) {
-	if _, err := ListReleases(api.JiraConnection{}, ReleaseFilter{}); !errors.Is(err, ErrProjectRequired) {
+	if _, err := ListReleases(t.Context(), api.JiraConnection{}, ReleaseFilter{}); !errors.Is(err, ErrProjectRequired) {
 		t.Errorf("err = %v", err)
 	}
 }
 
 func TestListBoardsAndProjects(t *testing.T) {
 	conn := catalogueJira(t, false)
-	boards, err := ListBoards(conn, "PROJ")
+	boards, err := ListBoards(t.Context(), conn, "PROJ")
 	if err != nil || len(boards) != 1 {
 		t.Errorf("boards=%+v err=%v", boards, err)
 	}
-	projects, err := ListProjects(conn)
+	projects, err := ListProjects(t.Context(), conn)
 	if err != nil || len(projects) != 1 || projects[0].Key != "PROJ" {
 		t.Errorf("projects=%+v err=%v", projects, err)
 	}
@@ -82,13 +82,13 @@ func TestListBoardsAndProjects(t *testing.T) {
 
 func TestCatalogue_WrapsErrors(t *testing.T) {
 	conn := catalogueJira(t, true)
-	if _, err := ListBoards(conn, ""); err == nil || !strings.Contains(err.Error(), "fetching boards") {
+	if _, err := ListBoards(t.Context(), conn, ""); err == nil || !strings.Contains(err.Error(), "fetching boards") {
 		t.Errorf("boards err = %v", err)
 	}
-	if _, err := ListProjects(conn); err == nil || !strings.Contains(err.Error(), "fetching projects") {
+	if _, err := ListProjects(t.Context(), conn); err == nil || !strings.Contains(err.Error(), "fetching projects") {
 		t.Errorf("projects err = %v", err)
 	}
-	if _, err := ListReleases(conn, ReleaseFilter{Project: "PROJ"}); err == nil || !strings.Contains(err.Error(), "releases for PROJ") {
+	if _, err := ListReleases(t.Context(), conn, ReleaseFilter{Project: "PROJ"}); err == nil || !strings.Contains(err.Error(), "releases for PROJ") {
 		t.Errorf("releases err = %v", err)
 	}
 }

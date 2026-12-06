@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -68,7 +67,7 @@ func main() {
 
 // runSelfUpdate downloads and installs the latest GitHub release in place of the running binary.
 func runSelfUpdate() {
-	msg, err := vercheck.SelfUpdate(context.Background(), version)
+	msg, err := vercheck.SelfUpdate(cliContext(), version)
 	if err != nil {
 		fatal("%v", err)
 	}
@@ -201,7 +200,7 @@ func runTemplate(args []string) {
 	}
 	conn := mustConnect()
 	fmt.Printf("Fetching %s...\n", fs.Arg(0))
-	tmpl, err := ops.FetchTemplate(conn, fs.Arg(0), true)
+	tmpl, err := ops.FetchTemplate(cliContext(), conn, fs.Arg(0), true)
 	if err != nil {
 		fatal("fetching issue: %v", err)
 	}
@@ -233,7 +232,7 @@ func runMyTasks(args []string) {
 		Fields:     []string{"summary", "status", "priority", "updated"},
 		MaxResults: 100,
 	}
-	result, err := api.SearchIssues(conn, q)
+	result, err := api.SearchIssues(cliContext(), conn, q)
 	if err != nil {
 		fatal("fetching tasks: %v", err)
 	}
@@ -264,7 +263,7 @@ func runState(args []string) {
 		}
 	}
 
-	transitions, err := ops.ListTransitions(conn, key)
+	transitions, err := ops.ListTransitions(cliContext(), conn, key)
 	if err != nil {
 		fatal("%v", err)
 	}
@@ -283,7 +282,7 @@ func runState(args []string) {
 	}
 
 	move := ops.TransitionRequest{Key: key, Transition: api.Transition{ID: picked.ID, Name: picked.Name}}
-	if _, err := ops.TransitionTicket(conn, move, false); err != nil {
+	if _, err := ops.TransitionTicket(cliContext(), conn, move, false); err != nil {
 		fatal("%v", err)
 	}
 	fmt.Printf("%s moved to %s\n", key, picked.Name)
@@ -298,7 +297,7 @@ func pickTicketForState(conn api.JiraConnection) string {
 		Fields:     []string{"summary", "status", "priority", "updated"},
 		MaxResults: 100,
 	}
-	result, err := api.SearchIssues(conn, q)
+	result, err := api.SearchIssues(cliContext(), conn, q)
 	if err != nil {
 		fatal("fetching tasks: %v", err)
 	}
@@ -421,7 +420,7 @@ func runPointCheck() {
 		Fields:     append([]string{"summary", "status", "priority", "updated"}, storyPointFields...),
 		MaxResults: 100,
 	}
-	result, err := api.SearchIssues(conn, q)
+	result, err := api.SearchIssues(cliContext(), conn, q)
 	if err != nil {
 		fatal("fetching tasks: %v", err)
 	}
@@ -500,7 +499,7 @@ func runLastComment(args []string) {
 		fatal("usage: jira-thing last-comment <TICKET-KEY> [-plain] [-raw]")
 	}
 	conn := mustConnect()
-	comment, err := api.FetchLastComment(conn, fs.Arg(0))
+	comment, err := api.FetchLastComment(cliContext(), conn, fs.Arg(0))
 	if err != nil {
 		fatal("fetching comment: %v", err)
 	}
@@ -519,7 +518,7 @@ func runDescribe(args []string) {
 	if *raw && !flagGiven(fs, "comments") {
 		*comments = 0 // keep -raw's output the bare issue for existing scripts
 	}
-	res, err := ops.DescribeTicket(mustConnect(), fs.Arg(0), *comments)
+	res, err := ops.DescribeTicket(cliContext(), mustConnect(), fs.Arg(0), *comments)
 	if err != nil {
 		fatal("%s", termsafe.Clean(err.Error()))
 		return
@@ -551,7 +550,7 @@ func runUpdate(args []string) {
 
 	key := fs.Arg(0)
 	conn := mustConnect()
-	if err := api.AddComment(conn, key, buildDescription(text)); err != nil {
+	if err := api.AddComment(cliContext(), conn, key, buildDescription(text)); err != nil {
 		fatal("adding comment: %v", err)
 	}
 	fmt.Printf("%s %s\n", tui.SuccessStyle.Render("Comment added to"), tui.KeyStyle.Render(key))
@@ -584,7 +583,7 @@ func openEditor() (string, error) {
 	// $EDITOR is user-supplied by design (same pattern as git, kubectl).
 	// strings.Fields splits args without shell involvement, preventing injection.
 	parts := strings.Fields(editor)
-	cmd := exec.CommandContext(context.Background(), parts[0], append(parts[1:], f.Name())...) // #nosec G204 G702
+	cmd := exec.CommandContext(cliContext(), parts[0], append(parts[1:], f.Name())...) // #nosec G204 G702
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
 	if err := cmd.Run(); err != nil {
 		return "", fmt.Errorf("editor exited with error: %w", err)
@@ -627,7 +626,7 @@ func runToilCheck() {
 	if err := ops.ValidateToilConfig(cfg); err != nil {
 		fatal("%v", err)
 	}
-	issues, err := ops.ListToilTickets(mustConnect(), cfg, "updated >= -1w")
+	issues, err := ops.ListToilTickets(cliContext(), mustConnect(), cfg, "updated >= -1w")
 	if err != nil {
 		fatal("%v", err)
 	}
@@ -651,7 +650,7 @@ func runToilSync() {
 		fatal("%v", ops.ErrToilConfluenceCfg)
 	}
 	conn := mustConnect()
-	issues, err := ops.OpenToilTickets(conn, cfg)
+	issues, err := ops.OpenToilTickets(cliContext(), conn, cfg)
 	if err != nil {
 		fatal("%v", err)
 	}
@@ -667,7 +666,7 @@ func runToilSync() {
 		fmt.Println("No tickets selected.")
 		return
 	}
-	res, err := ops.SyncToilPages(conn, cfg, ops.FilterIssues(issues, ticketKeys(selected)))
+	res, err := ops.SyncToilPages(cliContext(), conn, cfg, ops.FilterIssues(issues, ticketKeys(selected)))
 	printPageSyncs(res.Pages)
 	if err != nil {
 		fatal("%v", err)
@@ -839,7 +838,7 @@ func resolveUploadTarget(conn api.JiraConnection, cfg config.Config, flags confU
 
 	var parentPage tui.PageEntry
 	if flags.parentID != "" {
-		parent, err := api.FetchConfluencePageByID(conn, flags.parentID)
+		parent, err := api.FetchConfluencePageByID(cliContext(), conn, flags.parentID)
 		if err != nil {
 			fatal("fetching parent page %s: %v", flags.parentID, err)
 		}
@@ -854,14 +853,14 @@ func resolveUploadTarget(conn api.JiraConnection, cfg config.Config, flags confU
 // title lookup, no parent picker, so it can't create a duplicate under the
 // wrong parent. Keeps the page's existing title unless title is given.
 func updatePageByID(conn api.JiraConnection, pageID, title, storage string) api.ConfluencePage {
-	page, err := api.FetchConfluencePageByID(conn, pageID)
+	page, err := api.FetchConfluencePageByID(cliContext(), conn, pageID)
 	if err != nil {
 		fatal("fetching page %s: %v", pageID, err)
 	}
 	if title == "" {
 		title = page.Title
 	}
-	if err := api.UpdateConfluencePage(conn, page.ID, page.Version, title, storage); err != nil {
+	if err := api.UpdateConfluencePage(cliContext(), conn, page.ID, page.Version, title, storage); err != nil {
 		fatal("updating Confluence page: %v", err)
 	}
 	fmt.Printf("%s %s (ID: %s, version %d → %d)\n",
@@ -894,7 +893,7 @@ func runConfExport(args []string) {
 	pageID, outDir := parseConfExportFlags(args)
 
 	conn := mustConnect()
-	page, err := api.FetchConfluencePageBody(conn, pageID)
+	page, err := api.FetchConfluencePageBody(cliContext(), conn, pageID)
 	if err != nil {
 		fatal("fetching page %s: %v", pageID, err)
 	}
@@ -943,7 +942,7 @@ func writeConfluenceExport(conn api.JiraConnection, page api.ConfluencePageWithB
 // rather than treated as fatal — the rest of the export still succeeds.
 func downloadConfluenceExportAttachments(conn api.JiraConnection, pageID string, filenames []string, attachDir string) {
 	fmt.Printf("Downloading %d attachment(s)...\n", len(filenames))
-	downloaded, missing, err := api.DownloadConfluenceAttachmentsByFilename(conn, pageID, filenames, attachDir)
+	downloaded, missing, err := api.DownloadConfluenceAttachmentsByFilename(cliContext(), conn, pageID, filenames, attachDir)
 	if err != nil {
 		fatal("downloading attachments: %v", err)
 	}
@@ -982,7 +981,7 @@ func slugify(title string) string {
 // Confluence does not allow deletes (only archives), so update-in-place is the
 // correct approach for re-publishing changed documents.
 func createOrUpdatePage(conn api.JiraConnection, spaceKey, title string, parent tui.PageEntry, body string) api.ConfluencePage {
-	children, err := api.ListChildPagesSummary(conn, parent.ID)
+	children, err := api.ListChildPagesSummary(cliContext(), conn, parent.ID)
 	if err != nil {
 		fatal("listing child pages of %q: %v", parent.Title, err)
 	}
@@ -990,7 +989,7 @@ func createOrUpdatePage(conn api.JiraConnection, spaceKey, title string, parent 
 		if child.Title == title {
 			fmt.Printf("Page %q already exists under %q — updating (version %d → %d)...\n",
 				title, parent.Title, child.Version, child.Version+1)
-			if err := api.UpdateConfluencePage(conn, child.ID, child.Version, title, body); err != nil {
+			if err := api.UpdateConfluencePage(cliContext(), conn, child.ID, child.Version, title, body); err != nil {
 				fatal("updating Confluence page: %v", err)
 			}
 			fmt.Printf("%s %s (ID: %s)\n", tui.SuccessStyle.Render("Updated page:"), tui.KeyStyle.Render(title), child.ID)
@@ -999,7 +998,7 @@ func createOrUpdatePage(conn api.JiraConnection, spaceKey, title string, parent 
 	}
 
 	fmt.Printf("Creating page %q under %q...\n", title, parent.Title)
-	page, err := api.CreateConfluencePage(conn, spaceKey, title, parent.ID, body)
+	page, err := api.CreateConfluencePage(cliContext(), conn, spaceKey, title, parent.ID, body)
 	if err != nil {
 		fatal("creating Confluence page: %v", err)
 	}
@@ -1009,13 +1008,13 @@ func createOrUpdatePage(conn api.JiraConnection, spaceKey, title string, parent 
 
 // browseForParent launches the space browser TUI and returns the selected parent page.
 func browseForParent(conn api.JiraConnection, cfg config.Config) tui.PageEntry {
-	rootPage, err := api.FetchConfluencePageByID(conn, cfg.ConfluenceBasePageID)
+	rootPage, err := api.FetchConfluencePageByID(cliContext(), conn, cfg.ConfluenceBasePageID)
 	if err != nil {
 		fatal("fetching base page: %v", err)
 	}
 
 	fetcher := func(parentID string) ([]tui.PageEntry, error) {
-		children, fetchErr := api.ListChildPagesSummary(conn, parentID)
+		children, fetchErr := api.ListChildPagesSummary(cliContext(), conn, parentID)
 		if fetchErr != nil {
 			return nil, fetchErr
 		}
@@ -1084,12 +1083,12 @@ func uploadOneAttachment(conn api.JiraConnection, pageID, filePath string, exist
 	filename := filepath.Base(clean)
 	if existing, ok := existingMap[filename]; ok {
 		uploadWithRetry(filename, func() (api.ConfluenceAttachment, error) {
-			return api.UpdateConfluenceAttachment(conn, pageID, existing.ID, clean)
+			return api.UpdateConfluenceAttachment(cliContext(), conn, pageID, existing.ID, clean)
 		}, "Updated")
 		return
 	}
 	uploadWithRetry(filename, func() (api.ConfluenceAttachment, error) {
-		return api.AddConfluenceAttachment(conn, pageID, clean)
+		return api.AddConfluenceAttachment(cliContext(), conn, pageID, clean)
 	}, "Attached")
 }
 
@@ -1131,7 +1130,7 @@ func isServerError(err error) bool {
 // them keyed by filename. Returns an empty map on error (non-fatal — we'll fall
 // back to create-only behaviour).
 func buildExistingAttachmentMap(conn api.JiraConnection, pageID string) map[string]api.ConfluenceAttachment {
-	existing, err := api.ListConfluenceAttachments(conn, pageID)
+	existing, err := api.ListConfluenceAttachments(cliContext(), conn, pageID)
 	if err != nil {
 		return map[string]api.ConfluenceAttachment{}
 	}
@@ -1207,7 +1206,7 @@ func runSubtask(args []string) {
 	created := 0
 	for _, t := range tasks {
 		fields := buildSubtaskFields(parentKey, parentFields, t)
-		result, createErr := api.CreateIssue(conn, fields)
+		result, createErr := api.CreateIssue(cliContext(), conn, fields)
 		if createErr != nil {
 			fmt.Fprintf(os.Stderr, "  %s creating %q: %v\n", tui.ErrorStyle.Render("Error:"), t.Summary, createErr)
 			continue
@@ -1223,7 +1222,7 @@ func runSubtask(args []string) {
 // fetchParentFields retrieves the parent ticket and extracts the fields to inherit.
 func fetchParentFields(conn api.JiraConnection, parentKey string) map[string]any {
 	fmt.Printf("Fetching parent ticket %s...\n", parentKey)
-	issue, err := api.FetchIssue(conn, parentKey)
+	issue, err := api.FetchIssue(cliContext(), conn, parentKey)
 	if err != nil {
 		fatal("fetching parent ticket: %v", err)
 	}

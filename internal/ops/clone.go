@@ -1,6 +1,7 @@
 package ops
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"strings"
@@ -55,8 +56,8 @@ type CloneResult struct {
 
 // CloneTicket creates a copy of a ticket, inheriting its project, type,
 // priority, labels, components and description, then applying Replace.
-func CloneTicket(conn api.JiraConnection, req CloneRequest, dryRun bool) (CloneResult, error) {
-	source, err := fetchFields(conn, req.SourceKey)
+func CloneTicket(ctx context.Context, conn api.JiraConnection, req CloneRequest, dryRun bool) (CloneResult, error) {
+	source, err := fetchFields(ctx, conn, req.SourceKey)
 	if err != nil {
 		return CloneResult{}, err
 	}
@@ -64,7 +65,7 @@ func CloneTicket(conn api.JiraConnection, req CloneRequest, dryRun bool) (CloneR
 	if req.Labels != nil {
 		delete(inherited, "labels")
 	}
-	created, err := CreateTicket(conn, CreateRequest{
+	created, err := CreateTicket(ctx, conn, CreateRequest{
 		Fields: inherited, Summary: cloneSummary(req, source), Priority: req.Priority,
 		Assignee: req.Assignee, Labels: req.Labels,
 	}, CreateOptions{DryRun: dryRun})

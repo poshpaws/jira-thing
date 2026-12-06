@@ -20,7 +20,7 @@ func TestCreateTicketsBatch_SprintAndPointsPerEntry(t *testing.T) {
 		{"project": "PROJ", "summary": "Two", "sprint": 43.0},
 		{"project": "PROJ", "summary": "Three"},
 	}
-	items := CreateTicketsBatch(startFake(t, f), entries, batch)
+	items := CreateTicketsBatch(t.Context(), startFake(t, f), entries, batch)
 	if Tally(items).Created != 3 {
 		t.Fatalf("items = %+v", items)
 	}
@@ -51,7 +51,7 @@ func TestCreateTicketsBatch_BadSprintOrPointsFailOnlyThatEntry(t *testing.T) {
 		{"project": "PROJ", "summary": "Bad sprint type", "sprint": true},
 		{"project": "PROJ", "summary": "Fine"},
 	}
-	items := CreateTicketsBatch(startFake(t, f), entries, BatchOptions{})
+	items := CreateTicketsBatch(t.Context(), startFake(t, f), entries, BatchOptions{})
 	if !errors.Is(items[0].Err, ErrBadStoryPoints) || !errors.Is(items[1].Err, ErrClosedSprintTarget) || !errors.Is(items[2].Err, ErrBadSprint) {
 		t.Errorf("errs = %v / %v / %v", items[0].Err, items[1].Err, items[2].Err)
 	}

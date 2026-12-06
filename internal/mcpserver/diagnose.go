@@ -25,8 +25,8 @@ func diagnoseConnectionTool() mcp.Tool {
 }
 
 func handleDiagnoseConnection(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(_ context.Context, _ mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-		return mcp.NewToolResultText(formatDiagnosis(ops.Diagnose(conn))), nil
+	return func(ctx context.Context, _ mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		return mcp.NewToolResultText(formatDiagnosis(ops.Diagnose(ctx, conn))), nil
 	}
 }
 

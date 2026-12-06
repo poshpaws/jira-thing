@@ -44,7 +44,7 @@ func runWorklogAdd(args []string) {
 	}
 	req := ops.WorklogRequest{Key: fs.Arg(0), TimeSpent: strings.Join(fs.Args()[1:], " "), Comment: *comment}
 	conn := mustConnect()
-	res, err := ops.LogWork(conn, req, *dryRun)
+	res, err := ops.LogWork(cliContext(), conn, req, *dryRun)
 	if err != nil {
 		fatal("%s", termsafe.Clean(err.Error()))
 		return
@@ -73,7 +73,7 @@ func menuAddWorklog(conn api.JiraConnection) {
 	}
 	req := ops.WorklogRequest{Key: key, TimeSpent: promptLine("Time spent (e.g. 2h, 1d 3h): ")}
 	req.Comment = promptLine("Comment (blank to skip): ")
-	res, err := ops.LogWork(conn, req, false)
+	res, err := ops.LogWork(cliContext(), conn, req, false)
 	if err != nil {
 		printMenuErr("%s", termsafe.Clean(err.Error()))
 		return

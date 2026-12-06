@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -30,12 +31,12 @@ func (p page[T]) last() bool {
 
 // fetchAllPages GETs endpoint page by page, adding startAt and maxResults to
 // params, and returns every value. params must not be nil.
-func fetchAllPages[T any](conn JiraConnection, endpoint string, params url.Values) ([]T, error) {
+func fetchAllPages[T any](ctx context.Context, conn JiraConnection, endpoint string, params url.Values) ([]T, error) {
 	var all []T
 	for range maxPages {
 		params.Set("startAt", strconv.Itoa(len(all)))
 		params.Set("maxResults", strconv.Itoa(pageSize))
-		req, err := newAuthRequest(conn, Request{Method: http.MethodGet, Endpoint: endpoint + "?" + params.Encode()})
+		req, err := newAuthRequest(ctx, conn, Request{Method: http.MethodGet, Endpoint: endpoint + "?" + params.Encode()})
 		if err != nil {
 			return nil, err
 		}

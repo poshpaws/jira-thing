@@ -2,6 +2,7 @@ package api
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/url"
@@ -25,9 +26,9 @@ type User struct {
 
 // SearchUsers returns up to maxResults users whose display name or email
 // matches query. Jira hides emails the caller's privacy settings don't expose.
-func SearchUsers(conn JiraConnection, query string, maxResults int) ([]User, error) {
+func SearchUsers(ctx context.Context, conn JiraConnection, query string, maxResults int) ([]User, error) {
 	params := url.Values{"query": {query}, "maxResults": {strconv.Itoa(maxResults)}}
-	req, err := newAuthRequest(conn, Request{
+	req, err := newAuthRequest(ctx, conn, Request{
 		Method:   http.MethodGet,
 		Endpoint: conn.BaseURL + UserSearchEndpoint + "?" + params.Encode(),
 	})
@@ -40,7 +41,7 @@ func SearchUsers(conn JiraConnection, query string, maxResults int) ([]User, err
 
 // AssignIssue sets an issue's assignee. A nil accountID unassigns it, and
 // DefaultAssigneeID hands it to the project's default assignee.
-func AssignIssue(conn JiraConnection, issueKey string, accountID *string) error {
+func AssignIssue(ctx context.Context, conn JiraConnection, issueKey string, accountID *string) error {
 	if err := ValidateIssueKey(issueKey); err != nil {
 		return err
 	}
@@ -48,7 +49,7 @@ func AssignIssue(conn JiraConnection, issueKey string, accountID *string) error 
 	if err != nil {
 		return err
 	}
-	req, err := newAuthRequest(conn, Request{
+	req, err := newAuthRequest(ctx, conn, Request{
 		Method:   http.MethodPut,
 		Endpoint: conn.BaseURL + IssueEndpoint + "/" + issueKey + "/assignee",
 		Body:     bytes.NewReader(body),

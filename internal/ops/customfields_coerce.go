@@ -1,6 +1,7 @@
 package ops
 
 import (
+	"context"
 	"fmt"
 	"strconv"
 	"strings"
@@ -17,25 +18,25 @@ const (
 )
 
 // converter turns one raw string into a request value for a field.
-type converter func(conn api.JiraConnection, raw string) (any, error)
+type converter func(ctx context.Context, conn api.JiraConnection, raw string) (any, error)
 
 // scalarConverters convert a single value, by schema type.
 var scalarConverters = map[string]converter{
 	"number":    toNumber,
-	"string":    func(_ api.JiraConnection, raw string) (any, error) { return raw, nil },
+	"string":    func(_ context.Context, _ api.JiraConnection, raw string) (any, error) { return raw, nil },
 	"option":    named("value"),
 	"version":   named("name"),
 	"component": named("name"),
 	"priority":  named("name"),
 	"user":      toUser,
 	"date":      toDate,
-	"datetime":  func(_ api.JiraConnection, raw string) (any, error) { return raw, nil },
-	"team":      func(_ api.JiraConnection, raw string) (any, error) { return raw, nil },
+	"datetime":  func(_ context.Context, _ api.JiraConnection, raw string) (any, error) { return raw, nil },
+	"team":      func(_ context.Context, _ api.JiraConnection, raw string) (any, error) { return raw, nil },
 }
 
 // coerceCustom converts raw to the value the field's type expects; an empty
 // raw clears the field. Array fields take comma-separated values.
-func coerceCustom(conn api.JiraConnection, f api.Field, raw string) (any, error) {
+func coerceCustom(ctx context.Context, conn api.JiraConnection, f api.Field, raw string) (any, error) {
 	switch {
 	case raw == "":
 		return nil, nil
@@ -44,17 +45,17 @@ func coerceCustom(conn api.JiraConnection, f api.Field, raw string) (any, error)
 	case f.Schema.Custom == customSprint:
 		return toInt(raw)
 	case f.Schema.Type == "array":
-		return coerceArray(conn, f.Schema.Items, raw)
+		return coerceArray(ctx, conn, f.Schema.Items, raw)
 	}
 	convert, ok := scalarConverters[f.Schema.Type]
 	if !ok {
 		return nil, fmt.Errorf("field type %q isn't supported", f.Schema.Type)
 	}
-	return convert(conn, raw)
+	return convert(ctx, conn, raw)
 }
 
 // coerceArray converts each comma-separated item by the array's item type.
-func coerceArray(conn api.JiraConnection, items, raw string) (any, error) {
+func coerceArray(ctx context.Context, conn api.JiraConnection, items, raw string) (any, error) {
 	convert, ok := scalarConverters[items]
 	if !ok {
 		return nil, fmt.Errorf("list of %q isn't supported", items)
@@ -64,7 +65,7 @@ func coerceArray(conn api.JiraConnection, items, raw string) (any, error) {
 		if part = strings.TrimSpace(part); part == "" {
 			continue
 		}
-		v, err := convert(conn, part)
+		v, err := convert(ctx, conn, part)
 		if err != nil {
 			return nil, err
 		}
@@ -75,10 +76,12 @@ func coerceArray(conn api.JiraConnection, items, raw string) (any, error) {
 
 // named wraps a value as {key: raw}, e.g. {"value": "Red"} for an option.
 func named(key string) converter {
-	return func(_ api.JiraConnection, raw string) (any, error) { return map[string]any{key: raw}, nil }
+	return func(_ context.Context, _ api.JiraConnection, raw string) (any, error) {
+		return map[string]any{key: raw}, nil
+	}
 }
 
-func toNumber(_ api.JiraConnection, raw string) (any, error) {
+func toNumber(_ context.Context, _ api.JiraConnection, raw string) (any, error) {
 	v, err := strconv.ParseFloat(raw, 64)
 	if err != nil {
 		return nil, fmt.Errorf("%q is not a number", raw)
@@ -94,7 +97,7 @@ func toInt(raw string) (any, error) {
 	return v, nil
 }
 
-func toDate(_ api.JiraConnection, raw string) (any, error) {
+func toDate(_ context.Context, _ api.JiraConnection, raw string) (any, error) {
 	if _, err := time.Parse(time.DateOnly, raw); err != nil {
 		return nil, fmt.Errorf("%q is not a date like 2026-12-31", raw)
 	}
@@ -102,8 +105,8 @@ func toDate(_ api.JiraConnection, raw string) (any, error) {
 }
 
 // toUser resolves a name, email, "me" or account ID like -assignee does.
-func toUser(conn api.JiraConnection, raw string) (any, error) {
-	u, err := ResolveUser(conn, raw)
+func toUser(ctx context.Context, conn api.JiraConnection, raw string) (any, error) {
+	u, err := ResolveUser(ctx, conn, raw)
 	if err != nil {
 		return nil, err
 	}

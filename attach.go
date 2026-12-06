@@ -48,7 +48,7 @@ func runAttach(args []string) {
 // attachFiles uploads each local file in turn, failing fast on the first error.
 func attachFiles(conn api.JiraConnection, key string, files []string) {
 	for _, path := range files {
-		if _, err := api.AddAttachment(conn, key, path); err != nil {
+		if _, err := api.AddAttachment(cliContext(), conn, key, path); err != nil {
 			fatal("attaching %s: %v", path, err)
 		}
 		fmt.Printf("%s %s %s %s\n",
@@ -62,7 +62,7 @@ func attachStdin(conn api.JiraConnection, key, name string) {
 	if name == "" {
 		fatal("-name is required with -stdin")
 	}
-	if _, err := api.AddAttachmentReader(conn, key, name, os.Stdin); err != nil {
+	if _, err := api.AddAttachmentReader(cliContext(), conn, key, name, os.Stdin); err != nil {
 		fatal("attaching %s: %v", name, err)
 	}
 	fmt.Printf("%s %s %s %s\n",

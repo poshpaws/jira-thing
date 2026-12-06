@@ -85,8 +85,8 @@ func listBoardsTool() mcp.Tool {
 }
 
 func handleListBoards(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-		boards, err := ops.ListBoards(conn, req.GetString("project_key", ""))
+	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		boards, err := ops.ListBoards(ctx, conn, req.GetString("project_key", ""))
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
 		}
@@ -114,12 +114,12 @@ func listSprintsTool() mcp.Tool {
 }
 
 func handleListSprints(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		scope, err := sprintScope(req)
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
 		}
-		board, sprints, err := ops.ListSprints(conn, scope, req.GetString("state", ""))
+		board, sprints, err := ops.ListSprints(ctx, conn, scope, req.GetString("state", ""))
 		if err != nil {
 			return mcp.NewToolResultError(sprintErrorText(err)), nil
 		}

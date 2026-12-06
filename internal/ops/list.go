@@ -1,6 +1,7 @@
 package ops
 
 import (
+	"context"
 	"fmt"
 	"slices"
 
@@ -32,7 +33,7 @@ type ListResult struct {
 }
 
 // ListTickets searches with a filter-built JQL query.
-func ListTickets(conn api.JiraConnection, req ListRequest) (ListResult, error) {
+func ListTickets(ctx context.Context, conn api.JiraConnection, req ListRequest) (ListResult, error) {
 	limit := req.Limit
 	if limit == 0 {
 		limit = DefaultListLimit
@@ -50,7 +51,7 @@ func ListTickets(conn api.JiraConnection, req ListRequest) (ListResult, error) {
 			fields = append(fields, f)
 		}
 	}
-	result, err := api.SearchAll(conn, api.SearchQuery{JQL: jql, Fields: fields}, limit)
+	result, err := api.SearchAll(ctx, conn, api.SearchQuery{JQL: jql, Fields: fields}, limit)
 	if err != nil {
 		return ListResult{}, fmt.Errorf("searching: %w", err)
 	}

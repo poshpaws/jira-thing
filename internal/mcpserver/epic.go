@@ -32,12 +32,12 @@ func listEpicsTool() mcp.Tool {
 }
 
 func handleListEpics(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		project, err := req.RequireString("project")
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
 		}
-		result, err := api.FetchEpics(conn, project)
+		result, err := api.FetchEpics(ctx, conn, project)
 		if err != nil {
 			return mcp.NewToolResultError(fmt.Sprintf("listing epics for %s: %v", project, err)), nil
 		}
@@ -71,7 +71,7 @@ func createEpicTool() mcp.Tool {
 }
 
 func handleCreateEpic(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		project, err := req.RequireString("project")
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
@@ -84,8 +84,8 @@ func handleCreateEpic(conn api.JiraConnection) server.ToolHandlerFunc {
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
 		}
-		fields := api.BuildEpicFields(conn, project, name, summary)
-		result, err := api.CreateIssue(conn, fields)
+		fields := api.BuildEpicFields(ctx, conn, project, name, summary)
+		result, err := api.CreateIssue(ctx, conn, fields)
 		if err != nil {
 			return mcp.NewToolResultError(fmt.Sprintf("creating epic: %v", err)), nil
 		}
@@ -108,12 +108,12 @@ func listEpicIssuesTool() mcp.Tool {
 }
 
 func handleListEpicIssues(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		epicKey, err := req.RequireString("epic_key")
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
 		}
-		result, err := api.ListEpicIssues(conn, epicKey)
+		result, err := api.ListEpicIssues(ctx, conn, epicKey)
 		if err != nil {
 			return mcp.NewToolResultError(fmt.Sprintf("listing issues for %s: %v", epicKey, err)), nil
 		}
@@ -142,7 +142,7 @@ func addToEpicTool() mcp.Tool {
 }
 
 func handleAddToEpic(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		epicKey, err := req.RequireString("epic_key")
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
@@ -155,7 +155,7 @@ func handleAddToEpic(conn api.JiraConnection) server.ToolHandlerFunc {
 		if len(keys) == 0 {
 			return mcp.NewToolResultError("no ticket keys provided"), nil
 		}
-		if err := api.AddIssuesToEpic(conn, epicKey, keys); err != nil {
+		if err := api.AddIssuesToEpic(ctx, conn, epicKey, keys); err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
 		}
 		return mcp.NewToolResultText(fmt.Sprintf("Added %d ticket(s) to %s", len(keys), epicKey)), nil
@@ -176,7 +176,7 @@ func removeFromEpicTool() mcp.Tool {
 }
 
 func handleRemoveFromEpic(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		keysStr, err := req.RequireString("ticket_keys")
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
@@ -185,7 +185,7 @@ func handleRemoveFromEpic(conn api.JiraConnection) server.ToolHandlerFunc {
 		if len(keys) == 0 {
 			return mcp.NewToolResultError("no ticket keys provided"), nil
 		}
-		if err := api.RemoveIssuesFromEpic(conn, keys); err != nil {
+		if err := api.RemoveIssuesFromEpic(ctx, conn, keys); err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
 		}
 		return mcp.NewToolResultText(fmt.Sprintf("Removed %d ticket(s) from their epic", len(keys))), nil

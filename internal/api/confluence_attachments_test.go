@@ -32,7 +32,7 @@ func TestListConfluenceAttachments_ReturnsDownloadMetadata(t *testing.T) {
 	defer srv.Close()
 
 	conn := JiraConnection{BaseURL: srv.URL, Email: "u@example.com", APIToken: "tok"}
-	attachments, err := ListConfluenceAttachments(conn, "99")
+	attachments, err := ListConfluenceAttachments(t.Context(), conn, "99")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -60,7 +60,7 @@ func TestDownloadConfluenceAttachment_WritesFile(t *testing.T) {
 	dir := t.TempDir()
 	dest := filepath.Join(dir, "diagram.png")
 	conn := JiraConnection{BaseURL: srv.URL, Email: "u@example.com", APIToken: "tok"}
-	if err := DownloadConfluenceAttachment(conn, "/download/attachments/99/diagram.png", dest); err != nil {
+	if err := DownloadConfluenceAttachment(t.Context(), conn, "/download/attachments/99/diagram.png", dest); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	data, err := os.ReadFile(dest) //nolint:gosec // G304: path is under t.TempDir
@@ -74,7 +74,7 @@ func TestDownloadConfluenceAttachment_WritesFile(t *testing.T) {
 
 func TestDownloadConfluenceAttachment_NoDownloadPath(t *testing.T) {
 	conn := JiraConnection{BaseURL: "https://example.com", Email: "u@example.com", APIToken: "tok"}
-	if err := DownloadConfluenceAttachment(conn, "", "/tmp/x"); err == nil {
+	if err := DownloadConfluenceAttachment(t.Context(), conn, "", "/tmp/x"); err == nil {
 		t.Fatal("expected error for empty download path")
 	}
 }
@@ -87,7 +87,7 @@ func TestDownloadConfluenceAttachment_HTTPError(t *testing.T) {
 
 	dir := t.TempDir()
 	conn := JiraConnection{BaseURL: srv.URL, Email: "u@example.com", APIToken: "tok"}
-	err := DownloadConfluenceAttachment(conn, "/download/attachments/1/missing.png", filepath.Join(dir, "x.png"))
+	err := DownloadConfluenceAttachment(t.Context(), conn, "/download/attachments/1/missing.png", filepath.Join(dir, "x.png"))
 	if err == nil {
 		t.Fatal("expected error for 404")
 	}
@@ -135,7 +135,7 @@ func TestDownloadConfluenceAttachmentsByFilename_DownloadsMatchesAndReportsMissi
 
 	dir := t.TempDir()
 	conn := JiraConnection{BaseURL: srv.URL, Email: "u@example.com", APIToken: "tok"}
-	downloaded, missing, err := DownloadConfluenceAttachmentsByFilename(conn, "99", []string{"present.png", "missing.pdf"}, dir)
+	downloaded, missing, err := DownloadConfluenceAttachmentsByFilename(t.Context(), conn, "99", []string{"present.png", "missing.pdf"}, dir)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -162,7 +162,7 @@ func TestDownloadHTTPClient_UsesLongerTimeoutThanAPIRequests(t *testing.T) {
 
 func TestDownloadConfluenceAttachmentsByFilename_Empty(t *testing.T) {
 	conn := JiraConnection{BaseURL: "https://example.com", Email: "u@example.com", APIToken: "tok"}
-	downloaded, missing, err := DownloadConfluenceAttachmentsByFilename(conn, "99", nil, t.TempDir())
+	downloaded, missing, err := DownloadConfluenceAttachmentsByFilename(t.Context(), conn, "99", nil, t.TempDir())
 	if err != nil || downloaded != nil || missing != nil {
 		t.Errorf("expected no-op for empty wanted list, got downloaded=%v missing=%v err=%v", downloaded, missing, err)
 	}
@@ -189,7 +189,7 @@ func TestDownloadConfluenceAttachmentsByFilename_SanitisesTraversal(t *testing.T
 
 	dir := t.TempDir()
 	conn := JiraConnection{BaseURL: srv.URL, Email: "u@example.com", APIToken: "tok"}
-	downloaded, _, err := DownloadConfluenceAttachmentsByFilename(conn, "99", []string{"../../etc/evil.png"}, dir)
+	downloaded, _, err := DownloadConfluenceAttachmentsByFilename(t.Context(), conn, "99", []string{"../../etc/evil.png"}, dir)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -214,7 +214,7 @@ func TestDownloadConfluenceAttachment_OversizedResponseRejectedNotTruncated(t *t
 	dir := t.TempDir()
 	dest := filepath.Join(dir, "big.bin")
 	conn := JiraConnection{BaseURL: srv.URL, Email: "u@example.com", APIToken: "tok"}
-	err := DownloadConfluenceAttachment(conn, "/download/attachments/1/big.bin", dest)
+	err := DownloadConfluenceAttachment(t.Context(), conn, "/download/attachments/1/big.bin", dest)
 	if err == nil {
 		t.Fatal("expected error for a response over the size limit")
 	}
@@ -239,7 +239,7 @@ func TestDownloadConfluenceAttachment_ExactlyAtLimitSucceeds(t *testing.T) {
 	dir := t.TempDir()
 	dest := filepath.Join(dir, "exact.bin")
 	conn := JiraConnection{BaseURL: srv.URL, Email: "u@example.com", APIToken: "tok"}
-	if err := DownloadConfluenceAttachment(conn, "/download/attachments/1/exact.bin", dest); err != nil {
+	if err := DownloadConfluenceAttachment(t.Context(), conn, "/download/attachments/1/exact.bin", dest); err != nil {
 		t.Fatalf("unexpected error for a response exactly at the limit: %v", err)
 	}
 	data, err := os.ReadFile(dest) //nolint:gosec // G304: path is under t.TempDir

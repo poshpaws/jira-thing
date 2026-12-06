@@ -2,6 +2,7 @@ package api
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -30,8 +31,8 @@ type issueLinkTypesResponse struct {
 }
 
 // FetchIssueLinkTypes returns every issue link type configured on the Jira instance.
-func FetchIssueLinkTypes(conn JiraConnection) ([]IssueLinkType, error) {
-	req, err := newAuthRequest(conn, Request{
+func FetchIssueLinkTypes(ctx context.Context, conn JiraConnection) ([]IssueLinkType, error) {
+	req, err := newAuthRequest(ctx, conn, Request{
 		Method:   http.MethodGet,
 		Endpoint: conn.BaseURL + IssueLinkTypeEndpoint,
 	})
@@ -48,7 +49,7 @@ func FetchIssueLinkTypes(conn JiraConnection) ([]IssueLinkType, error) {
 // LinkIssues creates a link between two issues using the named link type.
 // outwardKey is the issue the outward description applies to (e.g. for type
 // "Blocks", outwardKey "blocks" inwardKey).
-func LinkIssues(conn JiraConnection, outwardKey, inwardKey, linkTypeName string) error {
+func LinkIssues(ctx context.Context, conn JiraConnection, outwardKey, inwardKey, linkTypeName string) error {
 	payload, err := json.Marshal(map[string]any{
 		"type":         map[string]any{"name": linkTypeName},
 		"outwardIssue": map[string]any{"key": outwardKey},
@@ -57,7 +58,7 @@ func LinkIssues(conn JiraConnection, outwardKey, inwardKey, linkTypeName string)
 	if err != nil {
 		return err
 	}
-	req, err := newAuthRequest(conn, Request{
+	req, err := newAuthRequest(ctx, conn, Request{
 		Method:   http.MethodPost,
 		Endpoint: conn.BaseURL + IssueLinkEndpoint,
 		Body:     bytes.NewReader(payload),
@@ -85,12 +86,12 @@ type issueLinksResponse struct {
 }
 
 // UnlinkIssues removes the link between two issues, whichever link type connects them.
-func UnlinkIssues(conn JiraConnection, issueKey, otherKey string) error {
-	linkID, err := findIssueLinkID(conn, issueKey, otherKey)
+func UnlinkIssues(ctx context.Context, conn JiraConnection, issueKey, otherKey string) error {
+	linkID, err := findIssueLinkID(ctx, conn, issueKey, otherKey)
 	if err != nil {
 		return err
 	}
-	req, err := newAuthRequest(conn, Request{
+	req, err := newAuthRequest(ctx, conn, Request{
 		Method:   http.MethodDelete,
 		Endpoint: conn.BaseURL + IssueLinkEndpoint + "/" + linkID,
 	})
@@ -101,11 +102,11 @@ func UnlinkIssues(conn JiraConnection, issueKey, otherKey string) error {
 }
 
 // findIssueLinkID looks up the link ID connecting issueKey to otherKey.
-func findIssueLinkID(conn JiraConnection, issueKey, otherKey string) (string, error) {
+func findIssueLinkID(ctx context.Context, conn JiraConnection, issueKey, otherKey string) (string, error) {
 	if err := ValidateIssueKey(issueKey); err != nil {
 		return "", err
 	}
-	req, err := newAuthRequest(conn, Request{
+	req, err := newAuthRequest(ctx, conn, Request{
 		Method:   http.MethodGet,
 		Endpoint: conn.BaseURL + IssueEndpoint + "/" + issueKey + "?fields=issuelinks",
 	})
@@ -128,7 +129,7 @@ func findIssueLinkID(conn JiraConnection, issueKey, otherKey string) (string, er
 }
 
 // AddRemoteLink attaches a remote web link (e.g. a URL to external documentation) to an issue.
-func AddRemoteLink(conn JiraConnection, issueKey, url, title string) error {
+func AddRemoteLink(ctx context.Context, conn JiraConnection, issueKey, url, title string) error {
 	if err := ValidateIssueKey(issueKey); err != nil {
 		return err
 	}
@@ -138,7 +139,7 @@ func AddRemoteLink(conn JiraConnection, issueKey, url, title string) error {
 	if err != nil {
 		return err
 	}
-	req, err := newAuthRequest(conn, Request{
+	req, err := newAuthRequest(ctx, conn, Request{
 		Method:   http.MethodPost,
 		Endpoint: conn.BaseURL + IssueEndpoint + "/" + issueKey + "/remotelink",
 		Body:     bytes.NewReader(payload),

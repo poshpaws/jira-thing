@@ -57,7 +57,7 @@ func runDelete(args []string) {
 			return
 		}
 	}
-	res, err := ops.DeleteTicket(conn, f.req, f.dryRun)
+	res, err := ops.DeleteTicket(cliContext(), conn, f.req, f.dryRun)
 	if err != nil {
 		fatal("%s", termsafe.Clean(err.Error()))
 		return
@@ -70,7 +70,7 @@ func confirmDelete(conn api.JiraConnection, req ops.DeleteRequest) error {
 	if !isInteractiveFn() {
 		return errConfirmNeeded
 	}
-	target, err := ops.InspectDelete(conn, req.Key)
+	target, err := ops.InspectDelete(cliContext(), conn, req.Key)
 	if err != nil {
 		return err
 	}
@@ -111,7 +111,7 @@ func menuDeleteTicket(conn api.JiraConnection) {
 		fmt.Println("Cancelled.")
 		return
 	}
-	target, err := ops.InspectDelete(conn, key)
+	target, err := ops.InspectDelete(cliContext(), conn, key)
 	if err != nil {
 		printMenuErr("%s", termsafe.Clean(err.Error()))
 		return
@@ -122,7 +122,7 @@ func menuDeleteTicket(conn api.JiraConnection) {
 		fmt.Println("Cancelled.")
 		return
 	}
-	res, err := ops.DeleteTicket(conn, req, false)
+	res, err := ops.DeleteTicket(cliContext(), conn, req, false)
 	if err != nil {
 		printMenuErr("%s", termsafe.Clean(err.Error()))
 		return

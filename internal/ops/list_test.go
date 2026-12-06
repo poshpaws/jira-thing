@@ -116,7 +116,7 @@ func TestListTickets(t *testing.T) {
 	}))
 	t.Cleanup(srv.Close)
 	conn := api.JiraConnection{BaseURL: srv.URL, Email: "a@b.c", APIToken: "tok"}
-	res, err := ListTickets(conn, ListRequest{Filter: ListFilter{Type: "Bug"}, Columns: []string{"key", "assignee", "status"}, Limit: 5})
+	res, err := ListTickets(t.Context(), conn, ListRequest{Filter: ListFilter{Type: "Bug"}, Columns: []string{"key", "assignee", "status"}, Limit: 5})
 	if err != nil || len(res.Issues) != 1 || !strings.Contains(res.JQL, "issuetype") {
 		t.Fatalf("res=%+v err=%v", res, err)
 	}
@@ -128,7 +128,7 @@ func TestListTickets(t *testing.T) {
 
 func TestListTickets_Rejects(t *testing.T) {
 	for _, req := range []ListRequest{{Limit: -1}, {Limit: MaxListLimit + 1}, {Filter: ListFilter{OrderBy: "x y"}}} {
-		if _, err := ListTickets(api.JiraConnection{}, req); err == nil {
+		if _, err := ListTickets(t.Context(), api.JiraConnection{}, req); err == nil {
 			t.Errorf("%+v: expected error", req)
 		}
 	}

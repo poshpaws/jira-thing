@@ -1,6 +1,9 @@
 package api
 
-import "net/http"
+import (
+	"context"
+	"net/http"
+)
 
 // EditField describes one field on an issue's edit screen, from GET .../editmeta.
 type EditField struct {
@@ -16,11 +19,11 @@ type editMetaResponse struct {
 // FetchEditMeta returns the fields the current user can set on an issue with
 // a plain edit, keyed by field ID. For issuetype, AllowedValues lists the
 // types the issue can switch to without Jira's move flow.
-func FetchEditMeta(conn JiraConnection, issueKey string) (map[string]EditField, error) {
+func FetchEditMeta(ctx context.Context, conn JiraConnection, issueKey string) (map[string]EditField, error) {
 	if err := ValidateIssueKey(issueKey); err != nil {
 		return nil, err
 	}
-	req, err := newAuthRequest(conn, Request{
+	req, err := newAuthRequest(ctx, conn, Request{
 		Method:   http.MethodGet,
 		Endpoint: conn.BaseURL + IssueEndpoint + "/" + issueKey + "/editmeta",
 	})

@@ -28,8 +28,8 @@ func listProjectsTool() mcp.Tool {
 }
 
 func handleListProjects(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(_ context.Context, _ mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-		projects, err := ops.ListProjects(conn)
+	return func(ctx context.Context, _ mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		projects, err := ops.ListProjects(ctx, conn)
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
 		}
@@ -62,7 +62,7 @@ func listVersionsTool() mcp.Tool {
 }
 
 func handleListVersions(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		cfg, err := config.Load()
 		if err != nil {
 			return mcp.NewToolResultError(fmt.Sprintf("loading config: %v", err)), nil
@@ -72,7 +72,7 @@ func handleListVersions(conn api.JiraConnection) server.ToolHandlerFunc {
 			IncludeArchived: req.GetBool("include_archived", false),
 			UnreleasedOnly:  req.GetBool("unreleased_only", false),
 		}
-		versions, err := ops.ListReleases(conn, filter)
+		versions, err := ops.ListReleases(ctx, conn, filter)
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
 		}

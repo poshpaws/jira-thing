@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"fmt"
 	"strings"
 )
@@ -14,8 +15,8 @@ import (
 // Epic Link custom field, since which one applies isn't knowable without probing.
 
 // findFieldByName looks up a field's ID by its exact display name (case-insensitive).
-func findFieldByName(conn JiraConnection, name string) (string, error) {
-	fields, err := FetchFields(conn)
+func findFieldByName(ctx context.Context, conn JiraConnection, name string) (string, error) {
+	fields, err := FetchFields(ctx, conn)
 	if err != nil {
 		return "", err
 	}
@@ -31,8 +32,8 @@ func findFieldByName(conn JiraConnection, name string) (string, error) {
 // this doesn't need the parent/Epic-Link fallback dance: issuetype = Epic is a
 // standard Jira concept regardless of whether the project is team-managed or
 // company-managed.
-func FetchEpics(conn JiraConnection, projectKey string) (SearchResult, error) {
-	return SearchIssues(conn, SearchQuery{
+func FetchEpics(ctx context.Context, conn JiraConnection, projectKey string) (SearchResult, error) {
+	return SearchIssues(ctx, conn, SearchQuery{
 		JQL:        fmt.Sprintf(`project = %q AND issuetype = Epic ORDER BY created DESC`, projectKey),
 		Fields:     []string{"summary", "status", "priority", "updated"},
 		MaxResults: 100,
@@ -41,8 +42,8 @@ func FetchEpics(conn JiraConnection, projectKey string) (SearchResult, error) {
 
 // ListEpicIssues returns the issues under an epic, trying the "parent" field
 // first and falling back to the classic "Epic Link" custom field.
-func ListEpicIssues(conn JiraConnection, epicKey string) (SearchResult, error) {
-	result, parentErr := SearchIssues(conn, SearchQuery{
+func ListEpicIssues(ctx context.Context, conn JiraConnection, epicKey string) (SearchResult, error) {
+	result, parentErr := SearchIssues(ctx, conn, SearchQuery{
 		JQL:        fmt.Sprintf(`parent = %q`, epicKey),
 		Fields:     []string{"summary", "status", "priority", "updated"},
 		MaxResults: 100,
@@ -52,14 +53,14 @@ func ListEpicIssues(conn JiraConnection, epicKey string) (SearchResult, error) {
 		return result, nil
 	}
 
-	fieldID, err := findFieldByName(conn, "Epic Link")
+	fieldID, err := findFieldByName(ctx, conn, "Epic Link")
 	if err != nil {
 		if parentErr != nil {
 			return SearchResult{}, parentErr
 		}
 		return result, nil
 	}
-	return SearchIssues(conn, SearchQuery{
+	return SearchIssues(ctx, conn, SearchQuery{
 		JQL:        fmt.Sprintf(`%s = %q`, jqlCustomFieldRef(fieldID), epicKey),
 		Fields:     []string{"summary", "status", "priority", "updated"},
 		MaxResults: 100,
@@ -70,19 +71,19 @@ func ListEpicIssues(conn JiraConnection, epicKey string) (SearchResult, error) {
 // and falling back to the classic "Epic Link" custom field per issue. Returns an
 // error summarising any issues that failed on both attempts; issues that succeeded
 // are still applied.
-func AddIssuesToEpic(conn JiraConnection, epicKey string, issueKeys []string) error {
-	epicLinkFieldID, _ := findFieldByName(conn, "Epic Link")
+func AddIssuesToEpic(ctx context.Context, conn JiraConnection, epicKey string, issueKeys []string) error {
+	epicLinkFieldID, _ := findFieldByName(ctx, conn, "Epic Link")
 
 	var failed []string
 	for _, key := range issueKeys {
-		if err := UpdateIssue(conn, key, map[string]any{"parent": map[string]any{"key": epicKey}}); err == nil {
+		if err := UpdateIssue(ctx, conn, key, map[string]any{"parent": map[string]any{"key": epicKey}}); err == nil {
 			continue
 		}
 		if epicLinkFieldID == "" {
 			failed = append(failed, key)
 			continue
 		}
-		if err := UpdateIssue(conn, key, map[string]any{epicLinkFieldID: epicKey}); err != nil {
+		if err := UpdateIssue(ctx, conn, key, map[string]any{epicLinkFieldID: epicKey}); err != nil {
 			failed = append(failed, key)
 		}
 	}
@@ -94,19 +95,19 @@ func AddIssuesToEpic(conn JiraConnection, epicKey string, issueKeys []string) er
 
 // RemoveIssuesFromEpic clears the epic link on each issue, trying the "parent"
 // field first and falling back to the classic "Epic Link" custom field.
-func RemoveIssuesFromEpic(conn JiraConnection, issueKeys []string) error {
-	epicLinkFieldID, _ := findFieldByName(conn, "Epic Link")
+func RemoveIssuesFromEpic(ctx context.Context, conn JiraConnection, issueKeys []string) error {
+	epicLinkFieldID, _ := findFieldByName(ctx, conn, "Epic Link")
 
 	var failed []string
 	for _, key := range issueKeys {
-		if err := UpdateIssue(conn, key, map[string]any{"parent": nil}); err == nil {
+		if err := UpdateIssue(ctx, conn, key, map[string]any{"parent": nil}); err == nil {
 			continue
 		}
 		if epicLinkFieldID == "" {
 			failed = append(failed, key)
 			continue
 		}
-		if err := UpdateIssue(conn, key, map[string]any{epicLinkFieldID: nil}); err != nil {
+		if err := UpdateIssue(ctx, conn, key, map[string]any{epicLinkFieldID: nil}); err != nil {
 			failed = append(failed, key)
 		}
 	}
@@ -120,13 +121,13 @@ func RemoveIssuesFromEpic(conn JiraConnection, issueKeys []string) error {
 // instance has an "Epic Name" custom field (classic/company-managed projects),
 // it is populated with name; team-managed projects don't have this field, so it's
 // simply omitted when not found.
-func BuildEpicFields(conn JiraConnection, projectKey, name, summary string) map[string]any {
+func BuildEpicFields(ctx context.Context, conn JiraConnection, projectKey, name, summary string) map[string]any {
 	fields := map[string]any{
 		"project":   map[string]any{"key": projectKey},
 		"summary":   summary,
 		"issuetype": map[string]any{"name": "Epic"},
 	}
-	if epicNameFieldID, err := findFieldByName(conn, "Epic Name"); err == nil {
+	if epicNameFieldID, err := findFieldByName(ctx, conn, "Epic Name"); err == nil {
 		fields[epicNameFieldID] = name
 	}
 	return fields

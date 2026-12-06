@@ -23,21 +23,21 @@ func TestListEpicsAndIssues(t *testing.T) {
 	}))
 	t.Cleanup(srv.Close)
 	conn := api.JiraConnection{BaseURL: srv.URL, Email: "a@b.c", APIToken: "tok"}
-	epics, err := ListEpics(conn, "PROJ")
+	epics, err := ListEpics(t.Context(), conn, "PROJ")
 	if err != nil || len(epics) != 1 || !strings.Contains(jqls[0], "issuetype = Epic") {
 		t.Errorf("epics=%v jql=%v err=%v", epics, jqls, err)
 	}
-	issues, err := ListEpicIssues(conn, "P-1")
+	issues, err := ListEpicIssues(t.Context(), conn, "P-1")
 	if err != nil || len(issues) != 1 || len(jqls) != 2 || jqls[1] != `parent = "P-1"` {
 		t.Errorf("issues=%v jqls=%v err=%v", issues, jqls, err)
 	}
 }
 
 func TestListEpics_Rejects(t *testing.T) {
-	if _, err := ListEpics(api.JiraConnection{}, ""); !errors.Is(err, ErrProjectRequired) {
+	if _, err := ListEpics(t.Context(), api.JiraConnection{}, ""); !errors.Is(err, ErrProjectRequired) {
 		t.Errorf("empty: %v", err)
 	}
-	if _, err := ListEpics(api.JiraConnection{}, "../x"); err == nil {
+	if _, err := ListEpics(t.Context(), api.JiraConnection{}, "../x"); err == nil {
 		t.Error("expected a bad key error")
 	}
 }

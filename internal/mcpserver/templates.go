@@ -39,12 +39,12 @@ func fetchTemplateTool() mcp.Tool {
 }
 
 func handleFetchTemplate(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		key, err := req.RequireString("ticket_key")
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
 		}
-		tmpl, err := ops.FetchTemplate(conn, key, req.GetBool("keep_assignee", false))
+		tmpl, err := ops.FetchTemplate(ctx, conn, key, req.GetBool("keep_assignee", false))
 		if err != nil {
 			return mcp.NewToolResultError(fmt.Sprintf("fetching %s: %v", key, err)), nil
 		}
@@ -81,7 +81,7 @@ func createTicketsBatchTool() mcp.Tool {
 }
 
 func handleCreateTicketsBatch(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		raw, err := req.RequireString("tickets")
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
@@ -101,7 +101,7 @@ func handleCreateTicketsBatch(conn api.JiraConnection) server.ToolHandlerFunc {
 		dryRun := req.GetBool("dry_run", false)
 		batch := ops.ConfigBatchOptions(cfg)
 		batch.Dedupe, batch.DryRun = req.GetBool("dedupe_by_summary", false), dryRun
-		items := ops.CreateTicketsBatch(conn, entries, batch)
+		items := ops.CreateTicketsBatch(ctx, conn, entries, batch)
 		return mcp.NewToolResultText(formatBatchItems(items, dryRun)), nil
 	}
 }

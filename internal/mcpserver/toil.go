@@ -31,7 +31,7 @@ func listToilTicketsTool() mcp.Tool {
 }
 
 func handleListToilTickets(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		cfg, err := config.Load()
 		if err != nil {
 			return mcp.NewToolResultError(fmt.Sprintf("loading config: %v", err)), nil
@@ -40,7 +40,7 @@ func handleListToilTickets(conn api.JiraConnection) server.ToolHandlerFunc {
 		if within := req.GetString("updated_within", ""); within != "" {
 			extra = fmt.Sprintf("updated >= %s", within)
 		}
-		issues, err := ops.ListToilTickets(conn, cfg, extra)
+		issues, err := ops.ListToilTickets(ctx, conn, cfg, extra)
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
 		}
@@ -65,12 +65,12 @@ func syncToilTool() mcp.Tool {
 }
 
 func handleSyncToil(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		cfg, err := config.Load()
 		if err != nil {
 			return mcp.NewToolResultError(fmt.Sprintf("loading config: %v", err)), nil
 		}
-		issues, err := ops.OpenToilTickets(conn, cfg)
+		issues, err := ops.OpenToilTickets(ctx, conn, cfg)
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
 		}
@@ -78,7 +78,7 @@ func handleSyncToil(conn api.JiraConnection) server.ToolHandlerFunc {
 		if len(selected) == 0 {
 			return mcp.NewToolResultText("No matching open toil tickets; nothing synced."), nil
 		}
-		res, err := ops.SyncToilPages(conn, cfg, selected)
+		res, err := ops.SyncToilPages(ctx, conn, cfg, selected)
 		text := formatToilSync(res)
 		if err != nil {
 			return mcp.NewToolResultError(fmt.Sprintf("%s\nStopped: %v", text, err)), nil

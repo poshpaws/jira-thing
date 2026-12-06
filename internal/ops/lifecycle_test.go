@@ -57,7 +57,7 @@ func startLifecycle(t *testing.T, j *lifecycleJira) api.JiraConnection {
 func TestTransitionTicket_MatchesStateCaseInsensitively(t *testing.T) {
 	j := &lifecycleJira{}
 	conn := startLifecycle(t, j)
-	res, err := TransitionTicket(conn, TransitionRequest{Key: "K-1", State: "in progress", Resolution: "Fixed", Comment: "done"}, false)
+	res, err := TransitionTicket(t.Context(), conn, TransitionRequest{Key: "K-1", State: "in progress", Resolution: "Fixed", Comment: "done"}, false)
 	if err != nil || res.Status != StatusMoved || res.Transition.ID != "31" {
 		t.Fatalf("res=%+v err=%v", res, err)
 	}
@@ -69,7 +69,7 @@ func TestTransitionTicket_MatchesStateCaseInsensitively(t *testing.T) {
 
 func TestTransitionTicket_UnknownStateListsAvailable(t *testing.T) {
 	conn := startLifecycle(t, &lifecycleJira{})
-	_, err := TransitionTicket(conn, TransitionRequest{Key: "K-1", State: "Done"}, false)
+	_, err := TransitionTicket(t.Context(), conn, TransitionRequest{Key: "K-1", State: "Done"}, false)
 	var terr *TransitionError
 	if !errors.As(err, &terr) || !strings.Contains(err.Error(), "- In Progress") {
 		t.Errorf("expected TransitionError listing states, got %v", err)
@@ -80,7 +80,7 @@ func TestTransitionTicket_PickedTransitionSkipsLookupAndDryRunSendsNothing(t *te
 	j := &lifecycleJira{transFail: true}
 	conn := startLifecycle(t, j)
 	picked := api.Transition{ID: "99", Name: "Closed"}
-	res, err := TransitionTicket(conn, TransitionRequest{Key: "K-1", Transition: picked}, true)
+	res, err := TransitionTicket(t.Context(), conn, TransitionRequest{Key: "K-1", Transition: picked}, true)
 	if err != nil || res.Status != StatusDryRun || len(j.requests) != 0 {
 		t.Errorf("res=%+v err=%v requests=%v", res, err, j.requests)
 	}
@@ -91,7 +91,7 @@ func TestTransitionTicket_PickedTransitionSkipsLookupAndDryRunSendsNothing(t *te
 
 func TestTransitionTicket_APIFailureWrapped(t *testing.T) {
 	conn := startLifecycle(t, &lifecycleJira{transFail: true})
-	_, err := TransitionTicket(conn, TransitionRequest{Key: "K-1", State: "In Progress"}, false)
+	_, err := TransitionTicket(t.Context(), conn, TransitionRequest{Key: "K-1", State: "In Progress"}, false)
 	if err == nil || !strings.Contains(err.Error(), "transitioning K-1") {
 		t.Errorf("got %v", err)
 	}
@@ -103,7 +103,7 @@ func TestCloneTicket_InheritsAndPrefixesSummary(t *testing.T) {
 		"summary": "Broken", "status": map[string]any{"name": "Done"}, "labels": []any{"x"},
 	}}
 	conn := startLifecycle(t, j)
-	res, err := CloneTicket(conn, CloneRequest{SourceKey: "SRC-1", Assignee: "me"}, false)
+	res, err := CloneTicket(t.Context(), conn, CloneRequest{SourceKey: "SRC-1", Assignee: "me"}, false)
 	if err != nil || res.Key != "NEW-2" || res.Status != StatusCloned {
 		t.Fatalf("res=%+v err=%v", res, err)
 	}
@@ -118,7 +118,7 @@ func TestCloneTicket_InheritsAndPrefixesSummary(t *testing.T) {
 
 func TestWhoAmI(t *testing.T) {
 	conn := startLifecycle(t, &lifecycleJira{})
-	me, err := WhoAmI(conn)
+	me, err := WhoAmI(t.Context(), conn)
 	if err != nil || me != (User{AccountID: "acc-me", DisplayName: "Me", Email: "me@x.io"}) {
 		t.Errorf("me=%+v err=%v", me, err)
 	}

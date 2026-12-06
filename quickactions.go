@@ -34,7 +34,7 @@ func browseURL(conn api.JiraConnection, key string) string {
 // viewTicket prints a ticket and its latest comment as rendered markdown,
 // the same view as describe.
 func viewTicket(conn api.JiraConnection, key string) {
-	res, err := ops.DescribeTicket(conn, key, ops.DefaultDescribeComments)
+	res, err := ops.DescribeTicket(cliContext(), conn, key, ops.DefaultDescribeComments)
 	if err != nil {
 		printMenuErr("%s", termsafe.Clean(err.Error()))
 		return

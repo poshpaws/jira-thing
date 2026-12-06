@@ -94,7 +94,7 @@ func runEdit(args []string) {
 	flags.req.Description = description
 
 	conn := mustConnect()
-	res, err := ops.UpdateTicket(conn, flags.req, flags.dryRun)
+	res, err := ops.UpdateTicket(cliContext(), conn, flags.req, flags.dryRun)
 	if errors.Is(err, ops.ErrNothingToUpdate) {
 		fatal("nothing to edit: pass at least one of -summary, -description-file, -priority, -labels, -assignee, -parent, -label, -component, -fix-version, -type, -points, -custom")
 	}

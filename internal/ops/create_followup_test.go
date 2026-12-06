@@ -10,7 +10,7 @@ func TestCreateTicket_SprintAndPointsAppliedAfterCreate(t *testing.T) {
 	f := &fakeJira{editFields: []string{"customfield_10308"}}
 	conn := startFake(t, f)
 	req := CreateRequest{Project: "PROJ", Summary: "S", Sprint: "42", StoryPoints: new(float64(3))}
-	res, err := CreateTicket(conn, req, CreateOptions{})
+	res, err := CreateTicket(t.Context(), conn, req, CreateOptions{})
 	if err != nil || res.Key != "NEW-1" || res.Sprint.ID != 42 || res.PointsField != "customfield_10308" {
 		t.Fatalf("res=%+v err=%v", res, err)
 	}
@@ -42,7 +42,7 @@ func TestCreateTicket_BadSprintOrPointsCreatesNothing(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			f := &fakeJira{}
 			tt.req.Project, tt.req.Summary = "PROJ", "S"
-			_, err := CreateTicket(startFake(t, f), tt.req, CreateOptions{})
+			_, err := CreateTicket(t.Context(), startFake(t, f), tt.req, CreateOptions{})
 			if !errors.Is(err, tt.want) || len(f.created) != 0 {
 				t.Errorf("err=%v created=%d", err, len(f.created))
 			}
@@ -53,7 +53,7 @@ func TestCreateTicket_BadSprintOrPointsCreatesNothing(t *testing.T) {
 func TestCreateTicket_DryRunReportsSprintAndPoints(t *testing.T) {
 	f := &fakeJira{}
 	req := CreateRequest{Project: "PROJ", Summary: "S", Sprint: "7", StoryPoints: new(float64(2))}
-	res, err := CreateTicket(startFake(t, f), req, CreateOptions{DryRun: true})
+	res, err := CreateTicket(t.Context(), startFake(t, f), req, CreateOptions{DryRun: true})
 	if err != nil || res.Sprint.ID != 7 || res.StoryPoints == nil || *res.StoryPoints != 2 {
 		t.Fatalf("res=%+v err=%v", res, err)
 	}
@@ -64,7 +64,7 @@ func TestCreateTicket_DryRunReportsSprintAndPoints(t *testing.T) {
 
 func TestCreateTicket_PointsFieldMissingReportedNotFatal(t *testing.T) {
 	f := &fakeJira{}
-	res, err := CreateTicket(startFake(t, f), CreateRequest{Project: "PROJ", Summary: "S", StoryPoints: new(float64(1))}, CreateOptions{})
+	res, err := CreateTicket(t.Context(), startFake(t, f), CreateRequest{Project: "PROJ", Summary: "S", StoryPoints: new(float64(1))}, CreateOptions{})
 	if err != nil || res.Key != "NEW-1" || !errors.Is(res.PointsErr, ErrNoPointsField) {
 		t.Fatalf("res=%+v err=%v", res, err)
 	}

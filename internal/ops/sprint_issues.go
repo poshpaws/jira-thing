@@ -1,6 +1,7 @@
 package ops
 
 import (
+	"context"
 	"fmt"
 
 	"jira-thing/internal/api"
@@ -14,12 +15,12 @@ type SprintIssues struct {
 
 // ListSprintIssues returns the issues in the selected sprint ("current",
 // "prev", "next" or an ID), optionally narrowed by a JQL filter.
-func ListSprintIssues(conn api.JiraConnection, scope SprintScope, which, jql string) (SprintIssues, error) {
-	sprint, err := FindSprint(conn, scope, which)
+func ListSprintIssues(ctx context.Context, conn api.JiraConnection, scope SprintScope, which, jql string) (SprintIssues, error) {
+	sprint, err := FindSprint(ctx, conn, scope, which)
 	if err != nil {
 		return SprintIssues{}, err
 	}
-	result, err := api.FetchSprintIssues(conn, sprint.ID, jql)
+	result, err := api.FetchSprintIssues(ctx, conn, sprint.ID, jql)
 	if err != nil {
 		return SprintIssues{}, fmt.Errorf("fetching issues in sprint %d: %w", sprint.ID, err)
 	}
@@ -45,14 +46,14 @@ type AddToSprintResult struct {
 
 // AddToSprint moves issues into a sprint, in batches of api.MaxSprintIssues.
 // With dryRun it resolves the sprint and returns the body it would send.
-func AddToSprint(conn api.JiraConnection, req AddToSprintRequest, dryRun bool) (AddToSprintResult, error) {
+func AddToSprint(ctx context.Context, conn api.JiraConnection, req AddToSprintRequest, dryRun bool) (AddToSprintResult, error) {
 	if err := checkSprintKeys(req.Keys); err != nil {
 		return AddToSprintResult{}, err
 	}
 	if req.Sprint == SprintPrev {
 		return AddToSprintResult{}, ErrClosedSprintTarget
 	}
-	sprint, err := FindSprint(conn, req.Scope, req.Sprint)
+	sprint, err := FindSprint(ctx, conn, req.Scope, req.Sprint)
 	if err != nil {
 		return AddToSprintResult{}, err
 	}
@@ -64,7 +65,7 @@ func AddToSprint(conn api.JiraConnection, req AddToSprintRequest, dryRun bool) (
 		res.Status = StatusDryRun
 		return res, nil
 	}
-	return res, sendToSprint(conn, sprint.ID, req.Keys)
+	return res, sendToSprint(ctx, conn, sprint.ID, req.Keys)
 }
 
 // checkSprintKeys rejects an empty or malformed key list before any lookup.
@@ -81,10 +82,10 @@ func checkSprintKeys(keys []string) error {
 }
 
 // sendToSprint posts keys to a sprint in batches Jira accepts.
-func sendToSprint(conn api.JiraConnection, sprintID int, keys []string) error {
+func sendToSprint(ctx context.Context, conn api.JiraConnection, sprintID int, keys []string) error {
 	for start := 0; start < len(keys); start += api.MaxSprintIssues {
 		batch := keys[start:min(start+api.MaxSprintIssues, len(keys))]
-		if err := api.AddIssuesToSprint(conn, sprintID, batch); err != nil {
+		if err := api.AddIssuesToSprint(ctx, conn, sprintID, batch); err != nil {
 			return fmt.Errorf("adding to sprint %d: %w", sprintID, err)
 		}
 	}

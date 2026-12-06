@@ -1,6 +1,7 @@
 package ops
 
 import (
+	"context"
 	"errors"
 	"strings"
 
@@ -32,7 +33,7 @@ func NewDedupeGuard(conn api.JiraConnection, enabled bool) *DedupeGuard {
 // Find returns the ticket fields would duplicate, or "" if there is none. An
 // error means the check couldn't be completed, and the ticket must not be
 // created: an unchecked create is exactly what the guard exists to prevent.
-func (g *DedupeGuard) Find(fields map[string]any) (string, error) {
+func (g *DedupeGuard) Find(ctx context.Context, fields map[string]any) (string, error) {
 	if g == nil {
 		return "", nil
 	}
@@ -43,7 +44,7 @@ func (g *DedupeGuard) Find(fields map[string]any) (string, error) {
 	if existing, ok := g.seen[seenKey(project, summary)]; ok {
 		return existing, nil
 	}
-	return api.FindOpenIssueBySummary(g.conn, project, summary)
+	return api.FindOpenIssueBySummary(ctx, g.conn, project, summary)
 }
 
 // Remember records label (a ticket key, or a description in a dry run) as

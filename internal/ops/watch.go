@@ -1,6 +1,7 @@
 package ops
 
 import (
+	"context"
 	"fmt"
 
 	"jira-thing/internal/api"
@@ -32,8 +33,8 @@ type WatchResult struct {
 
 // WatchTicket adds or removes a watcher. With dryRun it resolves the user
 // and reports the change without making it.
-func WatchTicket(conn api.JiraConnection, req WatchRequest, dryRun bool) (WatchResult, error) {
-	user, err := watchTarget(conn, req)
+func WatchTicket(ctx context.Context, conn api.JiraConnection, req WatchRequest, dryRun bool) (WatchResult, error) {
+	user, err := watchTarget(ctx, conn, req)
 	if err != nil {
 		return WatchResult{}, err
 	}
@@ -45,32 +46,32 @@ func WatchTicket(conn api.JiraConnection, req WatchRequest, dryRun bool) (WatchR
 		res.Status = StatusDryRun
 		return res, nil
 	}
-	if err := sendWatch(conn, req, user.AccountID); err != nil {
+	if err := sendWatch(ctx, conn, req, user.AccountID); err != nil {
 		return WatchResult{}, err
 	}
 	return res, nil
 }
 
 // watchTarget resolves who should (un)watch, defaulting to the current user.
-func watchTarget(conn api.JiraConnection, req WatchRequest) (User, error) {
+func watchTarget(ctx context.Context, conn api.JiraConnection, req WatchRequest) (User, error) {
 	switch {
 	case req.Picked != nil:
 		return *req.Picked, nil
 	case req.Who == "":
-		return ResolveUser(conn, AssigneeMe)
+		return ResolveUser(ctx, conn, AssigneeMe)
 	}
-	return ResolveUser(conn, req.Who)
+	return ResolveUser(ctx, conn, req.Who)
 }
 
 // sendWatch makes the add or remove call.
-func sendWatch(conn api.JiraConnection, req WatchRequest, accountID string) error {
+func sendWatch(ctx context.Context, conn api.JiraConnection, req WatchRequest, accountID string) error {
 	if req.Watch {
-		if err := api.AddWatcher(conn, req.Key, accountID); err != nil {
+		if err := api.AddWatcher(ctx, conn, req.Key, accountID); err != nil {
 			return fmt.Errorf("watching %s: %w", req.Key, err)
 		}
 		return nil
 	}
-	if err := api.RemoveWatcher(conn, req.Key, accountID); err != nil {
+	if err := api.RemoveWatcher(ctx, conn, req.Key, accountID); err != nil {
 		return fmt.Errorf("unwatching %s: %w", req.Key, err)
 	}
 	return nil
@@ -92,8 +93,8 @@ func WatchVerb(res WatchResult, watch bool) string {
 }
 
 // ListWatchers returns who is watching a ticket.
-func ListWatchers(conn api.JiraConnection, key string) ([]User, error) {
-	w, err := api.FetchWatchers(conn, key)
+func ListWatchers(ctx context.Context, conn api.JiraConnection, key string) ([]User, error) {
+	w, err := api.FetchWatchers(ctx, conn, key)
 	if err != nil {
 		return nil, fmt.Errorf("fetching watchers of %s: %w", key, err)
 	}
@@ -105,8 +106,8 @@ func ListWatchers(conn api.JiraConnection, key string) ([]User, error) {
 }
 
 // IsWatching reports whether the current user watches a ticket.
-func IsWatching(conn api.JiraConnection, key string) (bool, error) {
-	w, err := api.FetchWatchers(conn, key)
+func IsWatching(ctx context.Context, conn api.JiraConnection, key string) (bool, error) {
+	w, err := api.FetchWatchers(ctx, conn, key)
 	if err != nil {
 		return false, fmt.Errorf("fetching watchers of %s: %w", key, err)
 	}

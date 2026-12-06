@@ -201,7 +201,7 @@ func TestSyncToilPages_CreatesUpdatesAndKeepsManualPages(t *testing.T) {
 	conn := api.JiraConnection{BaseURL: srv.URL, Email: "a@b.c", APIToken: "tok"}
 	cfg := config.Config{ConfluenceSpace: "ENG", TicketHanger: "Toil Tracker"}
 
-	res, err := SyncToilPages(conn, cfg, []map[string]any{testIssue("PROJ-1", "New"), testIssue("PROJ-2", "Old")})
+	res, err := SyncToilPages(t.Context(), conn, cfg, []map[string]any{testIssue("PROJ-1", "New"), testIssue("PROJ-2", "Old")})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -215,7 +215,7 @@ func TestSyncToilPages_CreatesUpdatesAndKeepsManualPages(t *testing.T) {
 }
 
 func TestSyncToilPages_NeedsConfluenceConfig(t *testing.T) {
-	if _, err := SyncToilPages(api.JiraConnection{}, config.Config{}, nil); !errors.Is(err, ErrToilConfluenceCfg) {
+	if _, err := SyncToilPages(t.Context(), api.JiraConnection{}, config.Config{}, nil); !errors.Is(err, ErrToilConfluenceCfg) {
 		t.Errorf("got %v", err)
 	}
 }

@@ -25,7 +25,7 @@ func TestFetchBoards_FiltersByProject(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	boards, err := api.FetchBoards(conn(srv.URL), "PROJ")
+	boards, err := api.FetchBoards(t.Context(), conn(srv.URL), "PROJ")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -46,7 +46,7 @@ func TestFetchSprints_ReturnsList(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	sprints, err := api.FetchSprints(conn(srv.URL), 1, "active")
+	sprints, err := api.FetchSprints(t.Context(), conn(srv.URL), 1, "active")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -67,7 +67,7 @@ func TestFetchSprintIssues_ReturnsIssues(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	result, err := api.FetchSprintIssues(conn(srv.URL), 5, "")
+	result, err := api.FetchSprintIssues(t.Context(), conn(srv.URL), 5, "")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -93,7 +93,7 @@ func TestAddIssuesToSprint_Success(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	err := api.AddIssuesToSprint(conn(srv.URL), 5, []string{"PROJ-1", "PROJ-2"})
+	err := api.AddIssuesToSprint(t.Context(), conn(srv.URL), 5, []string{"PROJ-1", "PROJ-2"})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -105,7 +105,7 @@ func TestAddIssuesToSprint_400(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	err := api.AddIssuesToSprint(conn(srv.URL), 5, []string{"BAD-1"})
+	err := api.AddIssuesToSprint(t.Context(), conn(srv.URL), 5, []string{"BAD-1"})
 	if err == nil {
 		t.Fatal("expected error, got nil")
 	}
@@ -127,7 +127,7 @@ func TestFetchSprints_PaginatesUntilLast(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	sprints, err := api.FetchSprints(conn(srv.URL), 1, "closed")
+	sprints, err := api.FetchSprints(t.Context(), conn(srv.URL), 1, "closed")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -145,7 +145,7 @@ func TestFetchBoards_EscapesProject(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	if _, err := api.FetchBoards(conn(srv.URL), "A&b=c"); err != nil {
+	if _, err := api.FetchBoards(t.Context(), conn(srv.URL), "A&b=c"); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -160,13 +160,13 @@ func TestFetchSprintIssues_AsksForListFields(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	if _, err := api.FetchSprintIssues(conn(srv.URL), 5, "assignee = currentUser()"); err != nil {
+	if _, err := api.FetchSprintIssues(t.Context(), conn(srv.URL), 5, "assignee = currentUser()"); err != nil {
 		t.Fatal(err)
 	}
 }
 
 func TestAddIssuesToSprint_RejectsBadKey(t *testing.T) {
-	if err := api.AddIssuesToSprint(conn("https://example.invalid"), 5, []string{"OK-1", "../x"}); err == nil {
+	if err := api.AddIssuesToSprint(t.Context(), conn("https://example.invalid"), 5, []string{"OK-1", "../x"}); err == nil {
 		t.Error("expected invalid key error")
 	}
 }

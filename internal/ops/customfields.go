@@ -1,6 +1,7 @@
 package ops
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"maps"
@@ -50,11 +51,11 @@ func (e *AmbiguousFieldError) Error() string {
 
 // ResolveCustomFields turns custom values into request fields keyed by
 // field ID, reading the field registry once. It returns nil for no values.
-func ResolveCustomFields(conn api.JiraConnection, values []CustomValue) (map[string]any, error) {
+func ResolveCustomFields(ctx context.Context, conn api.JiraConnection, values []CustomValue) (map[string]any, error) {
 	if len(values) == 0 {
 		return nil, nil
 	}
-	registry, err := api.FetchFields(conn)
+	registry, err := api.FetchFields(ctx, conn)
 	if err != nil {
 		return nil, fmt.Errorf("fetching fields: %w", err)
 	}
@@ -64,7 +65,7 @@ func ResolveCustomFields(conn api.JiraConnection, values []CustomValue) (map[str
 		if err != nil {
 			return nil, err
 		}
-		value, err := coerceCustom(conn, field, v.Value)
+		value, err := coerceCustom(ctx, conn, field, v.Value)
 		if err != nil {
 			return nil, fmt.Errorf("%s (%s): %w", termsafe.Line(field.Name), field.ID, err)
 		}
@@ -74,8 +75,8 @@ func ResolveCustomFields(conn api.JiraConnection, values []CustomValue) (map[str
 }
 
 // mergeCustom resolves custom values and adds them to fields.
-func mergeCustom(conn api.JiraConnection, fields map[string]any, values []CustomValue) error {
-	custom, err := ResolveCustomFields(conn, values)
+func mergeCustom(ctx context.Context, conn api.JiraConnection, fields map[string]any, values []CustomValue) error {
+	custom, err := ResolveCustomFields(ctx, conn, values)
 	if err != nil {
 		return err
 	}

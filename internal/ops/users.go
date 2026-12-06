@@ -1,6 +1,7 @@
 package ops
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"regexp"
@@ -48,8 +49,8 @@ func UserLabel(u User) string {
 }
 
 // SearchUsers returns the active human users whose name or email matches query.
-func SearchUsers(conn api.JiraConnection, query string) ([]User, error) {
-	found, err := api.SearchUsers(conn, query, userSearchLimit)
+func SearchUsers(ctx context.Context, conn api.JiraConnection, query string) ([]User, error) {
+	found, err := api.SearchUsers(ctx, conn, query, userSearchLimit)
 	if err != nil {
 		return nil, fmt.Errorf("searching users for %q: %w", query, err)
 	}
@@ -64,14 +65,14 @@ func SearchUsers(conn api.JiraConnection, query string) ([]User, error) {
 
 // ResolveUser turns "me", an account ID, a name or an email into one user.
 // A name matching several users returns an *AmbiguousUserError.
-func ResolveUser(conn api.JiraConnection, who string) (User, error) {
+func ResolveUser(ctx context.Context, conn api.JiraConnection, who string) (User, error) {
 	switch {
 	case who == AssigneeMe:
-		return WhoAmI(conn)
+		return WhoAmI(ctx, conn)
 	case accountIDPattern.MatchString(who):
 		return User{AccountID: who}, nil
 	}
-	users, err := SearchUsers(conn, who)
+	users, err := SearchUsers(ctx, conn, who)
 	if err != nil {
 		return User{}, err
 	}

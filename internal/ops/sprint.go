@@ -1,6 +1,7 @@
 package ops
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"strconv"
@@ -85,11 +86,11 @@ func (e *BoardChoiceError) Error() string {
 
 // ResolveBoard returns the scope's board: the given ID as-is, or the
 // project's only non-kanban board.
-func ResolveBoard(conn api.JiraConnection, scope SprintScope) (api.Board, error) {
+func ResolveBoard(ctx context.Context, conn api.JiraConnection, scope SprintScope) (api.Board, error) {
 	if scope.BoardID != 0 {
 		return api.Board{ID: scope.BoardID}, nil
 	}
-	boards, err := api.FetchBoards(conn, scope.Project)
+	boards, err := api.FetchBoards(ctx, conn, scope.Project)
 	if err != nil {
 		return api.Board{}, fmt.Errorf("fetching boards: %w", err)
 	}
@@ -110,12 +111,12 @@ func ResolveBoard(conn api.JiraConnection, scope SprintScope) (api.Board, error)
 
 // ListSprints returns the scope's board and its sprints, optionally filtered
 // by state ("active", "future", "closed", comma-separated).
-func ListSprints(conn api.JiraConnection, scope SprintScope, state string) (api.Board, []api.Sprint, error) {
-	board, err := ResolveBoard(conn, scope)
+func ListSprints(ctx context.Context, conn api.JiraConnection, scope SprintScope, state string) (api.Board, []api.Sprint, error) {
+	board, err := ResolveBoard(ctx, conn, scope)
 	if err != nil {
 		return api.Board{}, nil, err
 	}
-	sprints, err := api.FetchSprints(conn, board.ID, state)
+	sprints, err := api.FetchSprints(ctx, conn, board.ID, state)
 	if err != nil {
 		return api.Board{}, nil, fmt.Errorf("fetching sprints for board %d: %w", board.ID, err)
 	}
@@ -124,7 +125,7 @@ func ListSprints(conn api.JiraConnection, scope SprintScope, state string) (api.
 
 // FindSprint resolves a selector: a numeric sprint ID is used as-is, and
 // "current", "prev" and "next" are looked up on the scope's board.
-func FindSprint(conn api.JiraConnection, scope SprintScope, which string) (api.Sprint, error) {
+func FindSprint(ctx context.Context, conn api.JiraConnection, scope SprintScope, which string) (api.Sprint, error) {
 	if id, err := strconv.Atoi(which); err == nil && id > 0 {
 		return api.Sprint{ID: id}, nil
 	}
@@ -132,7 +133,7 @@ func FindSprint(conn api.JiraConnection, scope SprintScope, which string) (api.S
 	if !ok {
 		return api.Sprint{}, ErrBadSprint
 	}
-	_, sprints, err := ListSprints(conn, scope, state)
+	_, sprints, err := ListSprints(ctx, conn, scope, state)
 	if err != nil {
 		return api.Sprint{}, err
 	}

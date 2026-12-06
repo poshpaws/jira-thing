@@ -26,14 +26,14 @@ func checkStoryPointsTool() mcp.Tool {
 }
 
 func handleCheckStoryPoints(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(_ context.Context, _ mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(ctx context.Context, _ mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		cfg, err := config.Load()
 		if err != nil {
 			return mcp.NewToolResultError(fmt.Sprintf("loading config: %v", err)), nil
 		}
 		pointFields := ops.StoryPointFields(cfg)
 		fields := append([]string{"summary", "status", "priority", "updated"}, pointFields...)
-		result, err := api.SearchIssues(conn, api.SearchQuery{
+		result, err := api.SearchIssues(ctx, conn, api.SearchQuery{
 			JQL:        `assignee = currentUser() AND sprint in openSprints() ORDER BY updated DESC`,
 			Fields:     fields,
 			MaxResults: 100,

@@ -46,8 +46,8 @@ func whoamiTool() mcp.Tool {
 }
 
 func handleWhoami(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(_ context.Context, _ mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-		me, err := ops.WhoAmI(conn)
+	return func(ctx context.Context, _ mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		me, err := ops.WhoAmI(ctx, conn)
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
 		}
@@ -73,13 +73,13 @@ func deleteTicketTool() mcp.Tool {
 }
 
 func handleDeleteTicket(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		key, err := req.RequireString("ticket_key")
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
 		}
 		delReq := ops.DeleteRequest{Key: key, Cascade: req.GetBool("cascade", false)}
-		res, err := ops.DeleteTicket(conn, delReq, req.GetBool("dry_run", false))
+		res, err := ops.DeleteTicket(ctx, conn, delReq, req.GetBool("dry_run", false))
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
 		}
@@ -130,12 +130,12 @@ func cloneTicketTool() mcp.Tool {
 }
 
 func handleCloneTicket(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		cloneReq, err := cloneRequest(req)
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
 		}
-		res, err := ops.CloneTicket(conn, cloneReq, req.GetBool("dry_run", false))
+		res, err := ops.CloneTicket(ctx, conn, cloneReq, req.GetBool("dry_run", false))
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
 		}
@@ -192,7 +192,7 @@ func addWorklogTool() mcp.Tool {
 }
 
 func handleAddWorklog(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		key, err := req.RequireString("ticket_key")
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
@@ -202,7 +202,7 @@ func handleAddWorklog(conn api.JiraConnection) server.ToolHandlerFunc {
 			return mcp.NewToolResultError(err.Error()), nil
 		}
 		wl := ops.WorklogRequest{Key: key, TimeSpent: timeSpent, Comment: req.GetString("comment", "")}
-		res, err := ops.LogWork(conn, wl, req.GetBool("dry_run", false))
+		res, err := ops.LogWork(ctx, conn, wl, req.GetBool("dry_run", false))
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
 		}

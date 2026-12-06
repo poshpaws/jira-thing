@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"fmt"
 	"os"
 	"os/exec"
@@ -72,7 +71,7 @@ func convertSVGtoPNG(svgPath string) (string, error) {
 	}
 
 	// rsvg-convert -o output.png input.svg
-	cmd := exec.CommandContext(context.Background(), svgConverterCmd, "-o", pngPath, svgPath) // #nosec G204 -- svgConverterCmd is a constant, not user input
+	cmd := exec.CommandContext(cliContext(), svgConverterCmd, "-o", pngPath, svgPath) // #nosec G204 -- svgConverterCmd is a constant, not user input
 	cmd.Stderr = os.Stderr
 	if err := cmd.Run(); err != nil {
 		_ = os.Remove(pngPath) // cleanup on conversion failure

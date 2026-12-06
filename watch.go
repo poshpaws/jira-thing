@@ -41,7 +41,7 @@ func runWatchChange(args []string, watch bool) {
 	conn := mustConnect()
 	res, err := retryWithPick(func(picked *ops.User) (ops.WatchResult, error) {
 		req.Picked = picked
-		return ops.WatchTicket(conn, req, *dryRun)
+		return ops.WatchTicket(cliContext(), conn, req, *dryRun)
 	})
 	if err != nil {
 		fatal("%s", termsafe.Clean(err.Error()))
@@ -74,7 +74,7 @@ func runWatchers(args []string) {
 	if err := fs.Parse(reorderFlagsBeforeKey(fs, args)); err != nil || fs.NArg() != 1 {
 		fatal(watchersUsage)
 	}
-	users, err := ops.ListWatchers(mustConnect(), fs.Arg(0))
+	users, err := ops.ListWatchers(cliContext(), mustConnect(), fs.Arg(0))
 	if err != nil {
 		fatal("%s", termsafe.Clean(err.Error()))
 		return
@@ -98,12 +98,12 @@ func menuWatch(conn api.JiraConnection) {
 	if key == "" {
 		return
 	}
-	watching, err := ops.IsWatching(conn, key)
+	watching, err := ops.IsWatching(cliContext(), conn, key)
 	if err != nil {
 		printMenuErr("%s", termsafe.Clean(err.Error()))
 		return
 	}
-	res, err := ops.WatchTicket(conn, ops.WatchRequest{Key: key, Watch: !watching}, false)
+	res, err := ops.WatchTicket(cliContext(), conn, ops.WatchRequest{Key: key, Watch: !watching}, false)
 	if err != nil {
 		printMenuErr("%s", termsafe.Clean(err.Error()))
 		return

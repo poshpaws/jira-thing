@@ -36,13 +36,13 @@ func watchTool(name, description string) mcp.Tool {
 }
 
 func handleWatch(conn api.JiraConnection, watch bool) server.ToolHandlerFunc {
-	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		key, err := req.RequireString("ticket_key")
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
 		}
 		wr := ops.WatchRequest{Key: key, Who: req.GetString("user", ""), Watch: watch}
-		res, err := ops.WatchTicket(conn, wr, req.GetBool("dry_run", false))
+		res, err := ops.WatchTicket(ctx, conn, wr, req.GetBool("dry_run", false))
 		if err != nil {
 			return mcp.NewToolResultError(assignErrorText(err)), nil
 		}
@@ -72,12 +72,12 @@ func listWatchersTool() mcp.Tool {
 }
 
 func handleListWatchers(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		key, err := req.RequireString("ticket_key")
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
 		}
-		users, err := ops.ListWatchers(conn, key)
+		users, err := ops.ListWatchers(ctx, conn, key)
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
 		}

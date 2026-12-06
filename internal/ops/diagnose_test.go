@@ -12,14 +12,14 @@ import (
 
 func TestDiagnose_AllChecksPass(t *testing.T) {
 	conn := startLifecycle(t, &lifecycleJira{})
-	d := Diagnose(conn)
+	d := Diagnose(t.Context(), conn)
 	if !d.OK() || d.User.AccountID != "acc-me" || d.MaskedToken != "***" {
 		t.Errorf("d=%+v", d)
 	}
 }
 
 func TestDiagnose_BadTokenStopsBeforeAPI(t *testing.T) {
-	d := Diagnose(api.JiraConnection{BaseURL: "https://unused.invalid", APIToken: "has space"})
+	d := Diagnose(t.Context(), api.JiraConnection{BaseURL: "https://unused.invalid", APIToken: "has space"})
 	if d.TokenErr == nil || d.APIErr != nil || d.OK() {
 		t.Errorf("d=%+v", d)
 	}
@@ -50,7 +50,7 @@ func TestDiagnose_ReportsProfileAndSource(t *testing.T) {
 	for _, v := range []string{auth.EnvURL, auth.EnvEmail, auth.EnvToken} {
 		t.Setenv(v, "")
 	}
-	d := Diagnose(api.JiraConnection{BaseURL: "https://x", APIToken: "has space"})
+	d := Diagnose(t.Context(), api.JiraConnection{BaseURL: "https://x", APIToken: "has space"})
 	if d.Profile != "work" || d.Source != "keyring" {
 		t.Errorf("profile=%q source=%q", d.Profile, d.Source)
 	}

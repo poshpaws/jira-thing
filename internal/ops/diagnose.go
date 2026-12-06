@@ -1,6 +1,7 @@
 package ops
 
 import (
+	"context"
 	"strings"
 
 	"jira-thing/internal/api"
@@ -31,7 +32,7 @@ func (d Diagnosis) OK() bool { return d.TokenErr == nil && d.APIErr == nil }
 
 // Diagnose checks the credentials' token format, then calls the API as the
 // current user.
-func Diagnose(conn api.JiraConnection) Diagnosis {
+func Diagnose(ctx context.Context, conn api.JiraConnection) Diagnosis {
 	name, _ := profile.Active()
 	d := Diagnosis{
 		Profile: profile.Label(name), Source: auth.Source(),
@@ -40,7 +41,7 @@ func Diagnose(conn api.JiraConnection) Diagnosis {
 	if d.TokenErr = auth.ValidateToken(conn.APIToken); d.TokenErr != nil {
 		return d
 	}
-	d.User, d.APIErr = WhoAmI(conn)
+	d.User, d.APIErr = WhoAmI(ctx, conn)
 	if d.APIErr != nil {
 		d.Hint = APIHint(d.APIErr)
 	}

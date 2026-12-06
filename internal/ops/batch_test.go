@@ -8,7 +8,7 @@ import (
 func TestCreateTicketsBatch_ContinuesPastFailuresAndTallies(t *testing.T) {
 	f := &fakeJira{existing: map[string]string{"Dup": "PROJ-7"}}
 	conn := startFake(t, f)
-	items := CreateTicketsBatch(conn, []map[string]any{
+	items := CreateTicketsBatch(t.Context(), conn, []map[string]any{
 		{"project": "PROJ", "summary": "One", "description": "**md**"},
 		{"project": "PROJ"},
 		{"project": "PROJ", "summary": "dup"},
@@ -28,7 +28,7 @@ func TestCreateTicketsBatch_ContinuesPastFailuresAndTallies(t *testing.T) {
 func TestCreateTicketsBatch_DryRunFlagsRepeats(t *testing.T) {
 	f := &fakeJira{}
 	conn := startFake(t, f)
-	items := CreateTicketsBatch(conn, []map[string]any{
+	items := CreateTicketsBatch(t.Context(), conn, []map[string]any{
 		{"project": "PROJ", "summary": "Same"}, {"project": "PROJ", "summary": "same"},
 	}, BatchOptions{Dedupe: true, DryRun: true})
 	if items[1].Result.Key != "ticket 1 in this batch" || len(f.created) != 0 {

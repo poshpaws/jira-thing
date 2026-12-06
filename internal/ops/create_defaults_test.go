@@ -13,7 +13,7 @@ func TestCreateTicket_DefaultsFillOnlyMissingFields(t *testing.T) {
 		Fields:   map[string]any{"project": "PROJ", "summary": "S", "labels": []any{"from-template"}},
 		Defaults: defaults,
 	}
-	if _, err := CreateTicket(startFake(t, f), req, CreateOptions{}); err != nil {
+	if _, err := CreateTicket(t.Context(), startFake(t, f), req, CreateOptions{}); err != nil {
 		t.Fatal(err)
 	}
 	got := f.created[0]
@@ -33,7 +33,7 @@ func TestCreateTicket_DefaultsFillOnlyMissingFields(t *testing.T) {
 func TestCreateTicket_TypedFieldsWinOverDefaults(t *testing.T) {
 	f := &fakeJira{}
 	req := CreateRequest{Project: "PROJ", Summary: "S", Priority: "Low", Defaults: CreateDefaults{Priority: "High"}}
-	if _, err := CreateTicket(startFake(t, f), req, CreateOptions{}); err != nil {
+	if _, err := CreateTicket(t.Context(), startFake(t, f), req, CreateOptions{}); err != nil {
 		t.Fatal(err)
 	}
 	if nestedStr(f.created[0], "priority", "name") != "Low" {
@@ -44,7 +44,7 @@ func TestCreateTicket_TypedFieldsWinOverDefaults(t *testing.T) {
 func TestCreateTicketsBatch_AppliesDefaults(t *testing.T) {
 	f := &fakeJira{}
 	entries := []map[string]any{{"project": "PROJ", "summary": "One"}, {"project": "PROJ", "summary": "Two", "priority": "Low"}}
-	items := CreateTicketsBatch(startFake(t, f), entries, BatchOptions{Defaults: CreateDefaults{Priority: "High"}})
+	items := CreateTicketsBatch(t.Context(), startFake(t, f), entries, BatchOptions{Defaults: CreateDefaults{Priority: "High"}})
 	if Tally(items).Created != 2 {
 		t.Fatalf("items = %+v", items)
 	}

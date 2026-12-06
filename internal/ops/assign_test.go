@@ -53,7 +53,7 @@ func TestSearchUsers_DropsInactiveAndApps(t *testing.T) {
 		{"accountId": "a2", "displayName": "Ada (gone)", "active": false, "accountType": "atlassian"},
 		{"accountId": "a3", "displayName": "Ada Bot", "active": true, "accountType": "app"},
 	}}
-	users, err := SearchUsers(startUsers(t, j), "ada")
+	users, err := SearchUsers(t.Context(), startUsers(t, j), "ada")
 	if err != nil || len(users) != 1 || users[0].AccountID != "a1" {
 		t.Errorf("users=%+v err=%v", users, err)
 	}
@@ -76,7 +76,7 @@ func TestResolveUser(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			u, err := ResolveUser(startUsers(t, &userJira{users: tt.users}), tt.who)
+			u, err := ResolveUser(t.Context(), startUsers(t, &userJira{users: tt.users}), tt.who)
 			if !errors.Is(err, tt.wantErr) || u.AccountID != tt.wantID {
 				t.Errorf("user=%+v err=%v", u, err)
 			}
@@ -86,7 +86,7 @@ func TestResolveUser(t *testing.T) {
 
 func TestResolveUser_AmbiguousListsCandidates(t *testing.T) {
 	j := &userJira{users: []map[string]any{human("a1", "Ada One", "one@x.io"), human("a2", "Ada Two", "")}}
-	_, err := ResolveUser(startUsers(t, j), "ada")
+	_, err := ResolveUser(t.Context(), startUsers(t, j), "ada")
 	var amb *AmbiguousUserError
 	if !errors.As(err, &amb) || len(amb.Candidates) != 2 {
 		t.Fatalf("expected AmbiguousUserError, got %v", err)
@@ -97,7 +97,7 @@ func TestResolveUser_AmbiguousListsCandidates(t *testing.T) {
 }
 
 func TestResolveUser_SearchFailureWrapped(t *testing.T) {
-	_, err := ResolveUser(startUsers(t, &userJira{fail: true}), "ada")
+	_, err := ResolveUser(t.Context(), startUsers(t, &userJira{fail: true}), "ada")
 	if err == nil || !strings.Contains(err.Error(), `searching users for "ada"`) {
 		t.Errorf("got %v", err)
 	}
@@ -118,7 +118,7 @@ func TestAssignTicket_Bodies(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			j := &userJira{users: []map[string]any{human("a1", "Ada", "")}}
-			res, err := AssignTicket(startUsers(t, j), tt.req, false)
+			res, err := AssignTicket(t.Context(), startUsers(t, j), tt.req, false)
 			if err != nil || res.Status != StatusAssigned || len(j.assigns) != 1 {
 				t.Fatalf("res=%+v err=%v", res, err)
 			}
@@ -132,15 +132,15 @@ func TestAssignTicket_Bodies(t *testing.T) {
 func TestAssignTicket_DryRunAndErrors(t *testing.T) {
 	j := &userJira{users: []map[string]any{human("a1", "Ada", "")}}
 	conn := startUsers(t, j)
-	res, err := AssignTicket(conn, AssignRequest{Key: "K-1", Assignee: "ada"}, true)
+	res, err := AssignTicket(t.Context(), conn, AssignRequest{Key: "K-1", Assignee: "ada"}, true)
 	if err != nil || res.Status != StatusDryRun || len(j.assigns) != 0 || *res.Payload["accountId"].(*string) != "a1" {
 		t.Errorf("res=%+v err=%v", res, err)
 	}
-	if _, err := AssignTicket(conn, AssignRequest{Key: "K-1"}, false); !errors.Is(err, ErrAssigneeRequired) {
+	if _, err := AssignTicket(t.Context(), conn, AssignRequest{Key: "K-1"}, false); !errors.Is(err, ErrAssigneeRequired) {
 		t.Errorf("expected ErrAssigneeRequired, got %v", err)
 	}
 	failing := startUsers(t, &userJira{fail: true})
-	if _, err := AssignTicket(failing, AssignRequest{Key: "K-1", Assignee: AssigneeUnassign}, false); err == nil ||
+	if _, err := AssignTicket(t.Context(), failing, AssignRequest{Key: "K-1", Assignee: AssigneeUnassign}, false); err == nil ||
 		!strings.Contains(err.Error(), "assigning K-1") {
 		t.Errorf("got %v", err)
 	}

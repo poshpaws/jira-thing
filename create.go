@@ -127,7 +127,7 @@ func runCreate(args []string) {
 	req := createRequest(tmpl, flags)
 	req.Defaults = ops.DefaultsFromConfig(cfg)
 	addCreateFollowUps(&req, flags, cfg)
-	res, err := ops.CreateTicket(conn, req, opts)
+	res, err := ops.CreateTicket(cliContext(), conn, req, opts)
 	if err != nil {
 		fatal("%s", termsafe.Clean(err.Error()))
 	}

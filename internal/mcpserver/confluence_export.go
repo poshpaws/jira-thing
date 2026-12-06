@@ -32,14 +32,14 @@ func confluenceExportPageTool() mcp.Tool {
 }
 
 func handleConfluenceExportPage(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		pageID, err := req.RequireString("page_id")
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
 		}
 		outputDir := req.GetString("output_dir", "")
 
-		page, err := api.FetchConfluencePageBody(conn, pageID)
+		page, err := api.FetchConfluencePageBody(ctx, conn, pageID)
 		if err != nil {
 			return mcp.NewToolResultError(fmt.Sprintf("fetching page: %v", err)), nil
 		}
@@ -48,7 +48,7 @@ func handleConfluenceExportPage(conn api.JiraConnection) server.ToolHandlerFunc 
 		if outputDir == "" {
 			return mcp.NewToolResultText(formatConfluenceExportInline(page, markdown, attachments)), nil
 		}
-		return exportConfluencePageToDir(conn, page, markdown, attachments, outputDir)
+		return exportConfluencePageToDir(ctx, conn, page, markdown, attachments, outputDir)
 	}
 }
 
@@ -56,7 +56,7 @@ func handleConfluenceExportPage(conn api.JiraConnection) server.ToolHandlerFunc 
 // referenced attachment under outputDir. A referenced filename with no
 // matching attachment on the page (e.g. one since deleted) is reported as a
 // warning in the result text rather than failing the whole export.
-func exportConfluencePageToDir(conn api.JiraConnection, page api.ConfluencePageWithBody, markdown string, attachments []string, outputDir string) (*mcp.CallToolResult, error) {
+func exportConfluencePageToDir(ctx context.Context, conn api.JiraConnection, page api.ConfluencePageWithBody, markdown string, attachments []string, outputDir string) (*mcp.CallToolResult, error) {
 	if err := os.MkdirAll(outputDir, 0o750); err != nil {
 		return mcp.NewToolResultError(fmt.Sprintf("creating output directory: %v", err)), nil
 	}
@@ -67,7 +67,7 @@ func exportConfluencePageToDir(conn api.JiraConnection, page api.ConfluencePageW
 			return mcp.NewToolResultError(fmt.Sprintf("creating attachments directory: %v", err)), nil
 		}
 		var err error
-		downloaded, missing, err = api.DownloadConfluenceAttachmentsByFilename(conn, page.ID, attachments, attachDir)
+		downloaded, missing, err = api.DownloadConfluenceAttachmentsByFilename(ctx, conn, page.ID, attachments, attachDir)
 		if err != nil {
 			return mcp.NewToolResultError(fmt.Sprintf("downloading attachments: %v", err)), nil
 		}

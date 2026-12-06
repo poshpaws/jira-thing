@@ -19,7 +19,7 @@ func TestValidateIssueKey(t *testing.T) {
 }
 
 func TestFetchIssue_RejectsCraftedKeyBeforeAnyRequest(t *testing.T) {
-	_, err := FetchIssue(JiraConnection{BaseURL: "https://unused.invalid"}, "../../myself")
+	_, err := FetchIssue(t.Context(), JiraConnection{BaseURL: "https://unused.invalid"}, "../../myself")
 	if !errors.Is(err, ErrInvalidIssueKey) {
 		t.Errorf("got %v", err)
 	}

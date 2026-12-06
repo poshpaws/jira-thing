@@ -111,11 +111,11 @@ func ValidateConnection(conn JiraConnection) error {
 }
 
 // newAuthRequest creates an HTTP request with Basic Auth and Accept: application/json.
-func newAuthRequest(conn JiraConnection, r Request) (*http.Request, error) {
+func newAuthRequest(ctx context.Context, conn JiraConnection, r Request) (*http.Request, error) {
 	if err := ValidateConnection(conn); err != nil {
 		return nil, err
 	}
-	req, err := http.NewRequestWithContext(context.Background(), r.Method, r.Endpoint, r.Body)
+	req, err := http.NewRequestWithContext(ctx, r.Method, r.Endpoint, r.Body)
 	if err != nil {
 		return nil, err
 	}
@@ -146,11 +146,11 @@ func executeRequest(req *http.Request, out any) error {
 }
 
 // FetchIssue retrieves a single Jira issue by key.
-func FetchIssue(conn JiraConnection, issueKey string) (map[string]any, error) {
+func FetchIssue(ctx context.Context, conn JiraConnection, issueKey string) (map[string]any, error) {
 	if err := ValidateIssueKey(issueKey); err != nil {
 		return nil, err
 	}
-	req, err := newAuthRequest(conn, Request{
+	req, err := newAuthRequest(ctx, conn, Request{
 		Method:   http.MethodGet,
 		Endpoint: conn.BaseURL + IssueEndpoint + "/" + issueKey + "?fields=*all",
 	})
@@ -162,12 +162,12 @@ func FetchIssue(conn JiraConnection, issueKey string) (map[string]any, error) {
 }
 
 // CreateIssue creates a new Jira issue with the provided fields payload.
-func CreateIssue(conn JiraConnection, fields map[string]any) (map[string]any, error) {
+func CreateIssue(ctx context.Context, conn JiraConnection, fields map[string]any) (map[string]any, error) {
 	body, err := json.Marshal(map[string]any{"fields": fields})
 	if err != nil {
 		return nil, err
 	}
-	req, err := newAuthRequest(conn, Request{
+	req, err := newAuthRequest(ctx, conn, Request{
 		Method:   http.MethodPost,
 		Endpoint: conn.BaseURL + IssueEndpoint,
 		Body:     bytes.NewReader(body),
@@ -182,8 +182,8 @@ func CreateIssue(conn JiraConnection, fields map[string]any) (map[string]any, er
 
 // UpdateIssue edits fields on an existing Jira issue (e.g. summary, description,
 // priority, labels, assignee). Only the fields present in the map are changed.
-func UpdateIssue(conn JiraConnection, issueKey string, fields map[string]any) error {
-	return EditIssue(conn, issueKey, EditBody(fields, nil))
+func UpdateIssue(ctx context.Context, conn JiraConnection, issueKey string, fields map[string]any) error {
+	return EditIssue(ctx, conn, issueKey, EditBody(fields, nil))
 }
 
 // EditBody is the PUT body for an issue edit: fields set values outright,
@@ -201,7 +201,7 @@ func EditBody(fields, update map[string]any) map[string]any {
 }
 
 // EditIssue sends an edit body built by EditBody.
-func EditIssue(conn JiraConnection, issueKey string, editBody map[string]any) error {
+func EditIssue(ctx context.Context, conn JiraConnection, issueKey string, editBody map[string]any) error {
 	if err := ValidateIssueKey(issueKey); err != nil {
 		return err
 	}
@@ -209,7 +209,7 @@ func EditIssue(conn JiraConnection, issueKey string, editBody map[string]any) er
 	if err != nil {
 		return err
 	}
-	req, err := newAuthRequest(conn, Request{
+	req, err := newAuthRequest(ctx, conn, Request{
 		Method:   http.MethodPut,
 		Endpoint: conn.BaseURL + IssueEndpoint + "/" + issueKey,
 		Body:     bytes.NewReader(body),
@@ -222,7 +222,7 @@ func EditIssue(conn JiraConnection, issueKey string, editBody map[string]any) er
 }
 
 // AddComment posts a comment on an existing Jira issue.
-func AddComment(conn JiraConnection, issueKey string, body map[string]any) error {
+func AddComment(ctx context.Context, conn JiraConnection, issueKey string, body map[string]any) error {
 	if err := ValidateIssueKey(issueKey); err != nil {
 		return err
 	}
@@ -230,7 +230,7 @@ func AddComment(conn JiraConnection, issueKey string, body map[string]any) error
 	if err != nil {
 		return err
 	}
-	req, err := newAuthRequest(conn, Request{
+	req, err := newAuthRequest(ctx, conn, Request{
 		Method:   http.MethodPost,
 		Endpoint: conn.BaseURL + IssueEndpoint + "/" + issueKey + "/comment",
 		Body:     bytes.NewReader(payload),
@@ -244,7 +244,7 @@ func AddComment(conn JiraConnection, issueKey string, body map[string]any) error
 }
 
 // AddAttachment uploads a local file as an attachment on an existing Jira issue.
-func AddAttachment(conn JiraConnection, issueKey, filePath string) ([]map[string]any, error) {
+func AddAttachment(ctx context.Context, conn JiraConnection, issueKey, filePath string) ([]map[string]any, error) {
 	file, err := os.Open(filePath) // #nosec G304 -- filePath is user-supplied CLI input
 	if err != nil {
 		return nil, fmt.Errorf("opening file: %w", err)
@@ -258,13 +258,13 @@ func AddAttachment(conn JiraConnection, issueKey, filePath string) ([]map[string
 	if info.Size() > maxAttachmentUpload {
 		return nil, fmt.Errorf("attachment %s exceeds %d MB upload limit", filepath.Base(filePath), maxAttachmentUpload/(1024*1024))
 	}
-	return AddAttachmentReader(conn, issueKey, filepath.Base(filePath), file)
+	return AddAttachmentReader(ctx, conn, issueKey, filepath.Base(filePath), file)
 }
 
 // AddAttachmentReader uploads the contents of r as an attachment named name on
 // issueKey. Used both for file-path attachments and for streaming stdin in
 // under an explicit name; the upload is capped at maxAttachmentUpload.
-func AddAttachmentReader(conn JiraConnection, issueKey, name string, r io.Reader) ([]map[string]any, error) {
+func AddAttachmentReader(ctx context.Context, conn JiraConnection, issueKey, name string, r io.Reader) ([]map[string]any, error) {
 	if err := ValidateIssueKey(issueKey); err != nil {
 		return nil, err
 	}
@@ -272,7 +272,7 @@ func AddAttachmentReader(conn JiraConnection, issueKey, name string, r io.Reader
 	if err != nil {
 		return nil, err
 	}
-	req, err := newAuthRequest(conn, Request{
+	req, err := newAuthRequest(ctx, conn, Request{
 		Method:   http.MethodPost,
 		Endpoint: conn.BaseURL + IssueEndpoint + "/" + issueKey + "/attachments",
 		Body:     body,
@@ -309,8 +309,8 @@ func buildAttachmentBody(name string, r io.Reader) (io.Reader, string, error) {
 }
 
 // FetchLastComment retrieves the most recent comment on a Jira issue.
-func FetchLastComment(conn JiraConnection, issueKey string) (Comment, error) {
-	first, err := fetchCommentPage(conn, issueKey, 0, 1)
+func FetchLastComment(ctx context.Context, conn JiraConnection, issueKey string) (Comment, error) {
+	first, err := fetchCommentPage(ctx, conn, issueKey, 0, 1)
 	if err != nil {
 		return Comment{}, err
 	}
@@ -320,7 +320,7 @@ func FetchLastComment(conn JiraConnection, issueKey string) (Comment, error) {
 	if first.Total == 1 {
 		return first.Comments[0], nil
 	}
-	page, err := fetchCommentPage(conn, issueKey, first.Total-1, 1)
+	page, err := fetchCommentPage(ctx, conn, issueKey, first.Total-1, 1)
 	if err != nil {
 		return Comment{}, err
 	}
@@ -332,12 +332,12 @@ func FetchLastComment(conn JiraConnection, issueKey string) (Comment, error) {
 
 // FetchRecentComments returns an issue's newest n comments, oldest first,
 // with Total counting every comment on the issue.
-func FetchRecentComments(conn JiraConnection, issueKey string, n int) (CommentResult, error) {
+func FetchRecentComments(ctx context.Context, conn JiraConnection, issueKey string, n int) (CommentResult, error) {
 	if err := ValidateIssueKey(issueKey); err != nil {
 		return CommentResult{}, err
 	}
 	endpoint := fmt.Sprintf("%s%s/%s/comment?orderBy=-created&maxResults=%d", conn.BaseURL, IssueEndpoint, issueKey, n)
-	req, err := newAuthRequest(conn, Request{Method: http.MethodGet, Endpoint: endpoint})
+	req, err := newAuthRequest(ctx, conn, Request{Method: http.MethodGet, Endpoint: endpoint})
 	if err != nil {
 		return CommentResult{}, err
 	}
@@ -350,13 +350,13 @@ func FetchRecentComments(conn JiraConnection, issueKey string, n int) (CommentRe
 }
 
 // fetchCommentPage retrieves a page of comments from a Jira issue.
-func fetchCommentPage(conn JiraConnection, issueKey string, startAt, maxResults int) (CommentResult, error) {
+func fetchCommentPage(ctx context.Context, conn JiraConnection, issueKey string, startAt, maxResults int) (CommentResult, error) {
 	if err := ValidateIssueKey(issueKey); err != nil {
 		return CommentResult{}, err
 	}
 	endpoint := fmt.Sprintf("%s%s/%s/comment?startAt=%d&maxResults=%d",
 		conn.BaseURL, IssueEndpoint, issueKey, startAt, maxResults)
-	req, err := newAuthRequest(conn, Request{Method: http.MethodGet, Endpoint: endpoint})
+	req, err := newAuthRequest(ctx, conn, Request{Method: http.MethodGet, Endpoint: endpoint})
 	if err != nil {
 		return CommentResult{}, err
 	}
@@ -365,7 +365,7 @@ func fetchCommentPage(conn JiraConnection, issueKey string, startAt, maxResults 
 }
 
 // SearchIssues executes a JQL search via POST /rest/api/3/search/jql and returns matching issues.
-func SearchIssues(conn JiraConnection, q SearchQuery) (SearchResult, error) {
+func SearchIssues(ctx context.Context, conn JiraConnection, q SearchQuery) (SearchResult, error) {
 	body := map[string]any{"jql": q.JQL, "fields": q.Fields, "maxResults": q.MaxResults}
 	if q.NextPageToken != "" {
 		body["nextPageToken"] = q.NextPageToken
@@ -374,7 +374,7 @@ func SearchIssues(conn JiraConnection, q SearchQuery) (SearchResult, error) {
 	if err != nil {
 		return SearchResult{}, err
 	}
-	req, err := newAuthRequest(conn, Request{
+	req, err := newAuthRequest(ctx, conn, Request{
 		Method:   http.MethodPost,
 		Endpoint: conn.BaseURL + SearchEndpoint,
 		Body:     bytes.NewReader(payload),
@@ -406,11 +406,11 @@ type transitionsResponse struct {
 // FetchTransitions returns the workflow transitions currently available on an issue.
 // Boards customise workflows heavily, so this list (and the target states it names)
 // must always be read live rather than assumed.
-func FetchTransitions(conn JiraConnection, issueKey string) ([]Transition, error) {
+func FetchTransitions(ctx context.Context, conn JiraConnection, issueKey string) ([]Transition, error) {
 	if err := ValidateIssueKey(issueKey); err != nil {
 		return nil, err
 	}
-	req, err := newAuthRequest(conn, Request{
+	req, err := newAuthRequest(ctx, conn, Request{
 		Method:   http.MethodGet,
 		Endpoint: conn.BaseURL + IssueEndpoint + "/" + issueKey + "/transitions",
 	})
@@ -434,13 +434,13 @@ type TransitionOptions struct {
 
 // TransitionIssue moves an issue through its workflow by executing the transition
 // identified by transitionID (from FetchTransitions).
-func TransitionIssue(conn JiraConnection, issueKey, transitionID string) error {
-	return TransitionIssueWithOptions(conn, issueKey, transitionID, TransitionOptions{})
+func TransitionIssue(ctx context.Context, conn JiraConnection, issueKey, transitionID string) error {
+	return TransitionIssueWithOptions(ctx, conn, issueKey, transitionID, TransitionOptions{})
 }
 
 // TransitionIssueWithOptions is TransitionIssue with optional field changes and/or
 // a comment applied atomically as part of the transition.
-func TransitionIssueWithOptions(conn JiraConnection, issueKey, transitionID string, opts TransitionOptions) error {
+func TransitionIssueWithOptions(ctx context.Context, conn JiraConnection, issueKey, transitionID string, opts TransitionOptions) error {
 	if err := ValidateIssueKey(issueKey); err != nil {
 		return err
 	}
@@ -448,7 +448,7 @@ func TransitionIssueWithOptions(conn JiraConnection, issueKey, transitionID stri
 	if err != nil {
 		return err
 	}
-	req, err := newAuthRequest(conn, Request{
+	req, err := newAuthRequest(ctx, conn, Request{
 		Method:   http.MethodPost,
 		Endpoint: conn.BaseURL + IssueEndpoint + "/" + issueKey + "/transitions",
 		Body:     bytes.NewReader(body),
@@ -492,8 +492,8 @@ type FieldSchema struct {
 }
 
 // FetchFields retrieves every field known to the Jira instance (system and custom).
-func FetchFields(conn JiraConnection) ([]Field, error) {
-	req, err := newAuthRequest(conn, Request{
+func FetchFields(ctx context.Context, conn JiraConnection) ([]Field, error) {
+	req, err := newAuthRequest(ctx, conn, Request{
 		Method:   http.MethodGet,
 		Endpoint: conn.BaseURL + FieldEndpoint,
 	})
@@ -505,8 +505,8 @@ func FetchFields(conn JiraConnection) ([]Field, error) {
 }
 
 // FetchMyself returns the currently authenticated Jira user's account details.
-func FetchMyself(conn JiraConnection) (map[string]any, error) {
-	req, err := newAuthRequest(conn, Request{
+func FetchMyself(ctx context.Context, conn JiraConnection) (map[string]any, error) {
+	req, err := newAuthRequest(ctx, conn, Request{
 		Method:   http.MethodGet,
 		Endpoint: conn.BaseURL + MyselfEndpoint,
 	})

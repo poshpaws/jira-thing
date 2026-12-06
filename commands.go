@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"slices"
 
@@ -88,4 +89,11 @@ func lookupCommand(name string) (func([]string), bool) {
 		}
 	}
 	return nil, false
+}
+
+// cliContext is the context for API calls and subprocesses started by CLI
+// commands. Commands run to completion or exit, so nothing cancels it yet;
+// this is the one place to add signal-driven cancellation.
+func cliContext() context.Context {
+	return context.Background()
 }

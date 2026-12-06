@@ -54,7 +54,7 @@ func parseCloneFlags(args []string) cloneFlags {
 func runClone(args []string) {
 	f := parseCloneFlags(args)
 	conn := mustConnect()
-	res, err := ops.CloneTicket(conn, f.req, f.dryRun)
+	res, err := ops.CloneTicket(cliContext(), conn, f.req, f.dryRun)
 	if err != nil {
 		fatal("%s", termsafe.Clean(err.Error()))
 		return
@@ -82,7 +82,7 @@ func menuCloneTicket(conn api.JiraConnection) {
 		return
 	}
 	req := ops.CloneRequest{SourceKey: sourceKey, Summary: promptLine("Summary (blank for default): ")}
-	res, err := ops.CloneTicket(conn, req, false)
+	res, err := ops.CloneTicket(cliContext(), conn, req, false)
 	if err != nil {
 		printMenuErr("%s", termsafe.Clean(err.Error()))
 		return

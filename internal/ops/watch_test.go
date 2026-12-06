@@ -58,7 +58,7 @@ func TestWatchTicket(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			j := &watchJira{}
-			res, err := WatchTicket(startWatch(t, j), tt.req, tt.dryRun)
+			res, err := WatchTicket(t.Context(), startWatch(t, j), tt.req, tt.dryRun)
 			sent := strings.Join(j.sent, ";")
 			if err != nil || res.Status != tt.wantStatus || res.User.AccountID != tt.wantUser || sent != tt.wantSent {
 				t.Errorf("res=%+v sent=%q err=%v", res, sent, err)
@@ -71,30 +71,30 @@ func TestWatchTicket_Errors(t *testing.T) {
 	conn := startWatch(t, &watchJira{fail: true})
 	for _, watch := range []bool{true, false} {
 		req := WatchRequest{Key: "K-1", Watch: watch, Picked: &User{AccountID: "p1"}}
-		if _, err := WatchTicket(conn, req, false); err == nil || !strings.Contains(err.Error(), "watching K-1") {
+		if _, err := WatchTicket(t.Context(), conn, req, false); err == nil || !strings.Contains(err.Error(), "watching K-1") {
 			t.Errorf("watch=%v err=%v", watch, err)
 		}
 	}
-	if _, err := WatchTicket(conn, WatchRequest{Key: "K-1", Who: "ada"}, false); err == nil {
+	if _, err := WatchTicket(t.Context(), conn, WatchRequest{Key: "K-1", Who: "ada"}, false); err == nil {
 		t.Error("expected lookup failure")
 	}
 }
 
 func TestListWatchers(t *testing.T) {
-	users, err := ListWatchers(startWatch(t, &watchJira{}), "K-1")
+	users, err := ListWatchers(t.Context(), startWatch(t, &watchJira{}), "K-1")
 	if err != nil || len(users) != 1 || users[0].DisplayName != "Ada" {
 		t.Errorf("users=%+v err=%v", users, err)
 	}
-	if _, err := ListWatchers(startWatch(t, &watchJira{fail: true}), "K-1"); err == nil {
+	if _, err := ListWatchers(t.Context(), startWatch(t, &watchJira{fail: true}), "K-1"); err == nil {
 		t.Error("expected error")
 	}
 }
 
 func TestIsWatching(t *testing.T) {
-	if watching, err := IsWatching(startWatch(t, &watchJira{}), "K-1"); err != nil || watching {
+	if watching, err := IsWatching(t.Context(), startWatch(t, &watchJira{}), "K-1"); err != nil || watching {
 		t.Errorf("watching=%v err=%v", watching, err)
 	}
-	if _, err := IsWatching(startWatch(t, &watchJira{fail: true}), "K-1"); err == nil {
+	if _, err := IsWatching(t.Context(), startWatch(t, &watchJira{fail: true}), "K-1"); err == nil {
 		t.Error("expected error")
 	}
 }

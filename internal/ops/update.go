@@ -1,6 +1,7 @@
 package ops
 
 import (
+	"context"
 	"errors"
 	"fmt"
 
@@ -45,8 +46,8 @@ type UpdateResult struct {
 // UpdateTicket applies req to an existing ticket: a field PUT when any fields
 // were given, then a parent link when Parent was given. With dryRun it
 // returns what it would send, without sending it.
-func UpdateTicket(conn api.JiraConnection, req UpdateRequest, dryRun bool) (UpdateResult, error) {
-	fields, err := updateFields(conn, req)
+func UpdateTicket(ctx context.Context, conn api.JiraConnection, req UpdateRequest, dryRun bool) (UpdateResult, error) {
+	fields, err := updateFields(ctx, conn, req)
 	if err != nil {
 		return UpdateResult{}, err
 	}
@@ -58,18 +59,18 @@ func UpdateTicket(conn api.JiraConnection, req UpdateRequest, dryRun bool) (Upda
 		return UpdateResult{}, ErrNothingToUpdate
 	}
 	res := UpdateResult{Key: req.Key, URL: IssueURL(conn, req.Key), Status: StatusEdited, Fields: fields, Update: update, Parent: req.Parent}
-	if err := applyMetaFields(conn, req, &res); err != nil {
+	if err := applyMetaFields(ctx, conn, req, &res); err != nil {
 		return UpdateResult{}, err
 	}
 	if dryRun {
 		res.Status = StatusDryRun
 		return res, nil
 	}
-	return res, submitUpdate(conn, req.Key, api.EditBody(fields, update), req.Parent)
+	return res, submitUpdate(ctx, conn, req.Key, api.EditBody(fields, update), req.Parent)
 }
 
 // updateFields builds the PUT body from the fields req actually sets.
-func updateFields(conn api.JiraConnection, req UpdateRequest) (map[string]any, error) {
+func updateFields(ctx context.Context, conn api.JiraConnection, req UpdateRequest) (map[string]any, error) {
 	fields := map[string]any{}
 	setIfGiven(fields, "summary", req.Summary)
 	if req.Description != "" {
@@ -81,23 +82,23 @@ func updateFields(conn api.JiraConnection, req UpdateRequest) (map[string]any, e
 	if len(req.Labels) > 0 {
 		fields["labels"] = req.Labels
 	}
-	if err := mergeCustom(conn, fields, req.Custom); err != nil {
+	if err := mergeCustom(ctx, conn, fields, req.Custom); err != nil {
 		return nil, err
 	}
-	return fields, setAssignee(conn, fields, req.Assignee)
+	return fields, setAssignee(ctx, conn, fields, req.Assignee)
 }
 
 // submitUpdate sends the edit PUT (if any) and the parent link (if any).
-func submitUpdate(conn api.JiraConnection, key string, body map[string]any, parent string) error {
+func submitUpdate(ctx context.Context, conn api.JiraConnection, key string, body map[string]any, parent string) error {
 	if len(body) > 0 {
-		if err := api.EditIssue(conn, key, body); err != nil {
+		if err := api.EditIssue(ctx, conn, key, body); err != nil {
 			return fmt.Errorf("updating %s: %w", key, err)
 		}
 	}
 	if parent == "" {
 		return nil
 	}
-	if err := api.AddIssuesToEpic(conn, parent, []string{key}); err != nil {
+	if err := api.AddIssuesToEpic(ctx, conn, parent, []string{key}); err != nil {
 		return fmt.Errorf("linking %s to parent %s: %w", key, parent, err)
 	}
 	return nil

@@ -87,7 +87,7 @@ func TestResolveBoard(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			board, err := ResolveBoard(startSprints(t, &sprintJira{boards: tt.boards}), SprintScope{Project: "PROJ"})
+			board, err := ResolveBoard(t.Context(), startSprints(t, &sprintJira{boards: tt.boards}), SprintScope{Project: "PROJ"})
 			if tt.wantErr != nil && !tt.wantErr(err) || tt.wantErr == nil && (err != nil || board.ID != tt.wantID) {
 				t.Errorf("board=%+v err=%v", board, err)
 			}
@@ -96,7 +96,7 @@ func TestResolveBoard(t *testing.T) {
 }
 
 func TestResolveBoard_ExplicitIDSkipsLookup(t *testing.T) {
-	board, err := ResolveBoard(api.JiraConnection{}, SprintScope{BoardID: 5})
+	board, err := ResolveBoard(t.Context(), api.JiraConnection{}, SprintScope{BoardID: 5})
 	if err != nil || board.ID != 5 {
 		t.Errorf("board=%+v err=%v", board, err)
 	}
@@ -118,7 +118,7 @@ func TestFindSprint_Keywords(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.which, func(t *testing.T) {
 			j := &sprintJira{sprints: sprints}
-			sp, err := FindSprint(startSprints(t, j), SprintScope{BoardID: 1}, tt.which)
+			sp, err := FindSprint(t.Context(), startSprints(t, j), SprintScope{BoardID: 1}, tt.which)
 			if err != nil || sp.ID != tt.wantID || j.states[0] != tt.state {
 				t.Errorf("sprint=%+v states=%v err=%v", sp, j.states, err)
 			}
@@ -128,19 +128,19 @@ func TestFindSprint_Keywords(t *testing.T) {
 
 func TestFindSprint_Errors(t *testing.T) {
 	conn := startSprints(t, &sprintJira{})
-	if _, err := FindSprint(conn, SprintScope{BoardID: 1}, "soon"); !errors.Is(err, ErrBadSprint) {
+	if _, err := FindSprint(t.Context(), conn, SprintScope{BoardID: 1}, "soon"); !errors.Is(err, ErrBadSprint) {
 		t.Errorf("bad selector: err=%v", err)
 	}
-	if _, err := FindSprint(conn, SprintScope{BoardID: 1}, SprintCurrent); !errors.Is(err, ErrNoSprint) {
+	if _, err := FindSprint(t.Context(), conn, SprintScope{BoardID: 1}, SprintCurrent); !errors.Is(err, ErrNoSprint) {
 		t.Errorf("no sprint: err=%v", err)
 	}
-	if sp, err := FindSprint(api.JiraConnection{}, SprintScope{}, "42"); err != nil || sp.ID != 42 {
+	if sp, err := FindSprint(t.Context(), api.JiraConnection{}, SprintScope{}, "42"); err != nil || sp.ID != 42 {
 		t.Errorf("numeric: sprint=%+v err=%v", sp, err)
 	}
 }
 
 func TestListSprintIssues(t *testing.T) {
-	got, err := ListSprintIssues(startSprints(t, &sprintJira{}), SprintScope{}, "42", "")
+	got, err := ListSprintIssues(t.Context(), startSprints(t, &sprintJira{}), SprintScope{}, "42", "")
 	if err != nil || got.Sprint.ID != 42 || len(got.Issues) != 1 {
 		t.Errorf("got=%+v err=%v", got, err)
 	}
@@ -152,7 +152,7 @@ func TestAddToSprint_BatchesOf50(t *testing.T) {
 		keys = append(keys, "PROJ-"+strconv.Itoa(i))
 	}
 	j := &sprintJira{}
-	res, err := AddToSprint(startSprints(t, j), AddToSprintRequest{Sprint: "42", Keys: keys}, false)
+	res, err := AddToSprint(t.Context(), startSprints(t, j), AddToSprintRequest{Sprint: "42", Keys: keys}, false)
 	if err != nil || res.Status != StatusAdded || len(j.posted) != 2 || len(j.posted[0]) != 50 || len(j.posted[1]) != 1 {
 		t.Errorf("res=%+v posted=%d err=%v", res, len(j.posted), err)
 	}
@@ -160,7 +160,7 @@ func TestAddToSprint_BatchesOf50(t *testing.T) {
 
 func TestAddToSprint_DryRunSendsNothing(t *testing.T) {
 	j := &sprintJira{}
-	res, err := AddToSprint(startSprints(t, j), AddToSprintRequest{Sprint: "42", Keys: []string{"PROJ-1"}}, true)
+	res, err := AddToSprint(t.Context(), startSprints(t, j), AddToSprintRequest{Sprint: "42", Keys: []string{"PROJ-1"}}, true)
 	if err != nil || res.Status != StatusDryRun || len(j.posted) != 0 || res.Payload["issues"] == nil {
 		t.Errorf("res=%+v posted=%v err=%v", res, j.posted, err)
 	}
@@ -177,12 +177,12 @@ func TestAddToSprint_Rejects(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if _, err := AddToSprint(api.JiraConnection{}, tt.req, false); !errors.Is(err, tt.want) {
+			if _, err := AddToSprint(t.Context(), api.JiraConnection{}, tt.req, false); !errors.Is(err, tt.want) {
 				t.Errorf("err=%v, want %v", err, tt.want)
 			}
 		})
 	}
-	if _, err := AddToSprint(api.JiraConnection{}, AddToSprintRequest{Sprint: "42", Keys: []string{"bad key"}}, false); err == nil {
+	if _, err := AddToSprint(t.Context(), api.JiraConnection{}, AddToSprintRequest{Sprint: "42", Keys: []string{"bad key"}}, false); err == nil {
 		t.Error("expected bad key to be rejected")
 	}
 }

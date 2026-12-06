@@ -68,7 +68,7 @@ func TestParseCustom(t *testing.T) {
 
 func TestResolveCustomFields_Types(t *testing.T) {
 	conn := fieldJira(t)
-	got, err := ResolveCustomFields(conn, []CustomValue{
+	got, err := ResolveCustomFields(t.Context(), conn, []CustomValue{
 		{"story points", "2.5"},
 		{"Team Colour", "Red"},
 		{"Reviewers", "me, ada"},
@@ -115,41 +115,41 @@ func TestResolveCustomFields_Errors(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if _, err := ResolveCustomFields(conn, []CustomValue{tt.value}); !tt.check(err) {
+			if _, err := ResolveCustomFields(t.Context(), conn, []CustomValue{tt.value}); !tt.check(err) {
 				t.Errorf("err = %v", err)
 			}
 		})
 	}
-	if got, err := ResolveCustomFields(api.JiraConnection{}, nil); got != nil || err != nil {
+	if got, err := ResolveCustomFields(t.Context(), api.JiraConnection{}, nil); got != nil || err != nil {
 		t.Errorf("no values: got=%v err=%v", got, err)
 	}
 }
 
 func TestCoerceArray_UnsupportedItems(t *testing.T) {
-	if _, err := coerceArray(api.JiraConnection{}, "json", "x"); err == nil || !strings.Contains(err.Error(), "list of") {
+	if _, err := coerceArray(t.Context(), api.JiraConnection{}, "json", "x"); err == nil || !strings.Contains(err.Error(), "list of") {
 		t.Errorf("err = %v", err)
 	}
 }
 
 func TestCreateAndUpdate_CarryCustomFields(t *testing.T) {
 	conn := fieldJira(t)
-	created, err := CreateTicket(conn, CreateRequest{
+	created, err := CreateTicket(t.Context(), conn, CreateRequest{
 		Project: "P", Summary: "S", Custom: []CustomValue{{"Story Points", "3"}},
 	}, CreateOptions{DryRun: true})
 	if err != nil || created.Payload["customfield_1"] != 3.0 {
 		t.Errorf("create payload=%v err=%v", created.Payload, err)
 	}
-	updated, err := UpdateTicket(conn, UpdateRequest{Key: "K-1", Custom: []CustomValue{{"Team Colour", "Blue"}}}, true)
+	updated, err := UpdateTicket(t.Context(), conn, UpdateRequest{Key: "K-1", Custom: []CustomValue{{"Team Colour", "Blue"}}}, true)
 	if err != nil || nestedStr(updated.Fields, "customfield_2", "value") != "Blue" {
 		t.Errorf("update fields=%v err=%v", updated.Fields, err)
 	}
-	if _, err := CreateTicket(conn, CreateRequest{Project: "P", Summary: "S", Custom: []CustomValue{{"Nope", "1"}}}, CreateOptions{DryRun: true}); !errors.Is(err, ErrUnknownField) {
+	if _, err := CreateTicket(t.Context(), conn, CreateRequest{Project: "P", Summary: "S", Custom: []CustomValue{{"Nope", "1"}}}, CreateOptions{DryRun: true}); !errors.Is(err, ErrUnknownField) {
 		t.Errorf("create unknown field: err=%v", err)
 	}
 }
 
 func TestCreateTicket_FixVersions(t *testing.T) {
-	res, err := CreateTicket(fieldJira(t), CreateRequest{Project: "P", Summary: "S", FixVersions: []string{"v1", "v2"}}, CreateOptions{DryRun: true})
+	res, err := CreateTicket(t.Context(), fieldJira(t), CreateRequest{Project: "P", Summary: "S", FixVersions: []string{"v1", "v2"}}, CreateOptions{DryRun: true})
 	body, _ := json.Marshal(res.Payload["fixVersions"])
 	if err != nil || string(body) != `[{"name":"v1"},{"name":"v2"}]` {
 		t.Errorf("fixVersions=%s err=%v", body, err)

@@ -101,7 +101,7 @@ func runList(args []string) {
 		fatal("%v", err)
 	}
 	conn := mustConnect()
-	res, err := ops.ListTickets(conn, ops.ListRequest{Filter: f.filter, Columns: cols, Limit: f.limit})
+	res, err := ops.ListTickets(cliContext(), conn, ops.ListRequest{Filter: f.filter, Columns: cols, Limit: f.limit})
 	if err != nil {
 		fatal("%s", termsafe.Clean(err.Error()))
 		return

@@ -68,7 +68,7 @@ func runAssign(args []string) {
 func assignWithPicker(conn api.JiraConnection, flags assignFlags) (ops.AssignResult, error) {
 	return retryWithPick(func(picked *ops.User) (ops.AssignResult, error) {
 		flags.req.Picked = picked
-		return ops.AssignTicket(conn, flags.req, flags.dryRun)
+		return ops.AssignTicket(cliContext(), conn, flags.req, flags.dryRun)
 	})
 }
 
