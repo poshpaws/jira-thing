@@ -1,6 +1,7 @@
 package ops
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"math"
@@ -33,14 +34,14 @@ func (e *UnknownIssueTypeError) Error() string {
 // applyMetaFields resolves the issue type and story point field against the
 // ticket's edit screen and adds them to res.Fields. It reads the edit
 // screen only when one of them is being changed.
-func applyMetaFields(conn api.JiraConnection, req UpdateRequest, res *UpdateResult) error {
+func applyMetaFields(ctx context.Context, conn api.JiraConnection, req UpdateRequest, res *UpdateResult) error {
 	if req.IssueType == "" && req.StoryPoints == nil {
 		return nil
 	}
 	if err := checkPoints(req.StoryPoints); err != nil {
 		return err
 	}
-	meta, err := api.FetchEditMeta(conn, req.Key)
+	meta, err := api.FetchEditMeta(ctx, conn, req.Key)
 	if err != nil {
 		return fmt.Errorf("reading %s's edit screen: %w", req.Key, err)
 	}

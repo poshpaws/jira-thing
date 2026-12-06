@@ -41,7 +41,7 @@ type ConfluenceAttachment struct {
 
 // AddConfluenceAttachment uploads a local file as an attachment on a Confluence page.
 // Returns the attachment metadata on success.
-func AddConfluenceAttachment(conn JiraConnection, pageID, filePath string) (ConfluenceAttachment, error) {
+func AddConfluenceAttachment(ctx context.Context, conn JiraConnection, pageID, filePath string) (ConfluenceAttachment, error) {
 	if err := validateNumericID(pageID, "page ID"); err != nil {
 		return ConfluenceAttachment{}, err
 	}
@@ -50,7 +50,7 @@ func AddConfluenceAttachment(conn JiraConnection, pageID, filePath string) (Conf
 		return ConfluenceAttachment{}, err
 	}
 	endpoint := fmt.Sprintf("%s%s/%s/child/attachment", conn.BaseURL, confluenceContentEndpoint, pageID)
-	req, err := newAuthRequest(conn, Request{
+	req, err := newAuthRequest(ctx, conn, Request{
 		Method:   http.MethodPost,
 		Endpoint: endpoint,
 		Body:     body,
@@ -111,13 +111,13 @@ func buildConfluenceAttachmentBody(filePath string) (io.Reader, string, error) {
 
 // ListConfluenceAttachments returns the existing attachments on a Confluence page,
 // including each attachment's download path and media type.
-func ListConfluenceAttachments(conn JiraConnection, pageID string) ([]ConfluenceAttachment, error) {
+func ListConfluenceAttachments(ctx context.Context, conn JiraConnection, pageID string) ([]ConfluenceAttachment, error) {
 	if err := validateNumericID(pageID, "page ID"); err != nil {
 		return nil, err
 	}
 	endpoint := fmt.Sprintf("%s%s/%s/child/attachment?limit=100&expand=metadata.mediaType",
 		conn.BaseURL, confluenceContentEndpoint, pageID)
-	req, err := newAuthRequest(conn, Request{Method: http.MethodGet, Endpoint: endpoint})
+	req, err := newAuthRequest(ctx, conn, Request{Method: http.MethodGet, Endpoint: endpoint})
 	if err != nil {
 		return nil, err
 	}
@@ -149,7 +149,7 @@ func ListConfluenceAttachments(conn JiraConnection, pageID string) ([]Confluence
 
 // UpdateConfluenceAttachment replaces the data of an existing Confluence attachment.
 // Uses POST /content/{pageID}/child/attachment/{attachmentID}/data.
-func UpdateConfluenceAttachment(conn JiraConnection, pageID, attachmentID, filePath string) (ConfluenceAttachment, error) {
+func UpdateConfluenceAttachment(ctx context.Context, conn JiraConnection, pageID, attachmentID, filePath string) (ConfluenceAttachment, error) {
 	if err := validateNumericID(pageID, "page ID"); err != nil {
 		return ConfluenceAttachment{}, err
 	}
@@ -162,7 +162,7 @@ func UpdateConfluenceAttachment(conn JiraConnection, pageID, attachmentID, fileP
 	}
 	endpoint := fmt.Sprintf("%s%s/%s/child/attachment/%s/data",
 		conn.BaseURL, confluenceContentEndpoint, pageID, attachmentID)
-	req, err := newAuthRequest(conn, Request{
+	req, err := newAuthRequest(ctx, conn, Request{
 		Method:   http.MethodPost,
 		Endpoint: endpoint,
 		Body:     body,
@@ -186,14 +186,14 @@ func UpdateConfluenceAttachment(conn JiraConnection, pageID, attachmentID, fileP
 // downloadPath is the ConfluenceAttachment.DownloadPath returned by
 // ListConfluenceAttachments (Confluence's own _links.download value) — never a
 // caller-constructed path — so it is trusted as-is.
-func DownloadConfluenceAttachment(conn JiraConnection, downloadPath, destPath string) error {
+func DownloadConfluenceAttachment(ctx context.Context, conn JiraConnection, downloadPath, destPath string) error {
 	if downloadPath == "" {
 		return fmt.Errorf("attachment has no download link")
 	}
 	if err := ValidateConnection(conn); err != nil {
 		return err
 	}
-	req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, resolveConfluenceDownloadURL(conn.BaseURL, downloadPath), nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, resolveConfluenceDownloadURL(conn.BaseURL, downloadPath), nil)
 	if err != nil {
 		return err
 	}
@@ -269,11 +269,11 @@ func resolveConfluenceDownloadURL(baseURL, downloadPath string) string {
 // Returns the filenames successfully downloaded and any wanted filenames with
 // no matching attachment on the page, so callers can warn about dead references
 // (e.g. an ri:attachment left over from a since-deleted attachment).
-func DownloadConfluenceAttachmentsByFilename(conn JiraConnection, pageID string, wanted []string, destDir string) (downloaded, missing []string, err error) {
+func DownloadConfluenceAttachmentsByFilename(ctx context.Context, conn JiraConnection, pageID string, wanted []string, destDir string) (downloaded, missing []string, err error) {
 	if len(wanted) == 0 {
 		return nil, nil, nil
 	}
-	attachments, err := ListConfluenceAttachments(conn, pageID)
+	attachments, err := ListConfluenceAttachments(ctx, conn, pageID)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -288,7 +288,7 @@ func DownloadConfluenceAttachmentsByFilename(conn JiraConnection, pageID string,
 			continue
 		}
 		destPath := filepath.Join(destDir, filepath.Base(filename))
-		if dlErr := DownloadConfluenceAttachment(conn, att.DownloadPath, destPath); dlErr != nil {
+		if dlErr := DownloadConfluenceAttachment(ctx, conn, att.DownloadPath, destPath); dlErr != nil {
 			return downloaded, missing, fmt.Errorf("downloading %s: %w", filename, dlErr)
 		}
 		downloaded = append(downloaded, filename)

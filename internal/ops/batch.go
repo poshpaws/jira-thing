@@ -1,6 +1,7 @@
 package ops
 
 import (
+	"context"
 	"fmt"
 
 	"jira-thing/internal/api"
@@ -33,12 +34,12 @@ type BatchOptions struct {
 
 // CreateTicketsBatch creates every entry non-interactively, continuing past
 // per-entry failures.
-func CreateTicketsBatch(conn api.JiraConnection, entries []map[string]any, batch BatchOptions) []BatchItem {
+func CreateTicketsBatch(ctx context.Context, conn api.JiraConnection, entries []map[string]any, batch BatchOptions) []BatchItem {
 	guard := NewDedupeGuard(conn, batch.Dedupe)
 	items := make([]BatchItem, len(entries))
 	for i, entry := range entries {
 		opts := CreateOptions{Dedupe: guard, DryRun: batch.DryRun, Label: fmt.Sprintf("ticket %d in this batch", i+1)}
-		res, err := createBatchEntry(conn, entry, batch, opts)
+		res, err := createBatchEntry(ctx, conn, entry, batch, opts)
 		items[i] = BatchItem{Index: i, Summary: str(entry, "summary"), Result: res, Err: err}
 	}
 	return items

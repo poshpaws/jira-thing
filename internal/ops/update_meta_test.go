@@ -48,7 +48,7 @@ func startMeta(t *testing.T, j *metaJira) api.JiraConnection {
 
 func TestUpdateTicket_TypeAndPoints(t *testing.T) {
 	j := &metaJira{extra: []string{"customfield_10308"}}
-	res, err := UpdateTicket(startMeta(t, j), UpdateRequest{Key: "K-1", IssueType: "task", StoryPoints: new(0.5)}, false)
+	res, err := UpdateTicket(t.Context(), startMeta(t, j), UpdateRequest{Key: "K-1", IssueType: "task", StoryPoints: new(0.5)}, false)
 	if err != nil || res.IssueType != "Task" || res.PointsField != "customfield_10308" || j.metaHit != 1 {
 		t.Fatalf("res=%+v metaHit=%d err=%v", res, j.metaHit, err)
 	}
@@ -61,7 +61,7 @@ func TestUpdateTicket_TypeAndPoints(t *testing.T) {
 func TestUpdateTicket_ConfiguredPointsFieldFirst(t *testing.T) {
 	j := &metaJira{extra: []string{"customfield_10016", "customfield_12345"}}
 	pf := StoryPointFields(config.Config{StoryPointsField: "customfield_12345"})
-	res, err := UpdateTicket(startMeta(t, j), UpdateRequest{Key: "K-1", StoryPoints: new(float64(3)), PointFields: pf}, true)
+	res, err := UpdateTicket(t.Context(), startMeta(t, j), UpdateRequest{Key: "K-1", StoryPoints: new(float64(3)), PointFields: pf}, true)
 	if err != nil || res.PointsField != "customfield_12345" || res.Status != StatusDryRun || len(j.puts) != 0 {
 		t.Errorf("res=%+v puts=%v err=%v", res, j.puts, err)
 	}
@@ -83,7 +83,7 @@ func TestUpdateTicket_MetaErrors(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			j := &metaJira{}
-			_, err := UpdateTicket(startMeta(t, j), tt.req, false)
+			_, err := UpdateTicket(t.Context(), startMeta(t, j), tt.req, false)
 			if !tt.check(err) || len(j.puts) != 0 {
 				t.Errorf("err=%v puts=%v", err, j.puts)
 			}
@@ -101,7 +101,7 @@ func TestUnknownIssueTypeError_OneLineNames(t *testing.T) {
 
 func TestUpdateTicket_NoMetaFetchWithoutTypeOrPoints(t *testing.T) {
 	j := &metaJira{}
-	if _, err := UpdateTicket(startMeta(t, j), UpdateRequest{Key: "K-1", Summary: "S"}, false); err != nil || j.metaHit != 0 {
+	if _, err := UpdateTicket(t.Context(), startMeta(t, j), UpdateRequest{Key: "K-1", Summary: "S"}, false); err != nil || j.metaHit != 0 {
 		t.Errorf("metaHit=%d err=%v", j.metaHit, err)
 	}
 }

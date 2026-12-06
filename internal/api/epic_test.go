@@ -25,7 +25,7 @@ func TestFetchEpics_ReturnsEpicsInProject(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	result, err := api.FetchEpics(conn(srv.URL), "PROJ")
+	result, err := api.FetchEpics(t.Context(), conn(srv.URL), "PROJ")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -43,7 +43,7 @@ func TestFetchEpics_500(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	_, err := api.FetchEpics(conn(srv.URL), "PROJ")
+	_, err := api.FetchEpics(t.Context(), conn(srv.URL), "PROJ")
 	if err == nil {
 		t.Fatal("expected error, got nil")
 	}
@@ -58,7 +58,7 @@ func TestListEpicIssues_ParentFieldWorks(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	result, err := api.ListEpicIssues(conn(srv.URL), "PROJ-1")
+	result, err := api.ListEpicIssues(t.Context(), conn(srv.URL), "PROJ-1")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -93,7 +93,7 @@ func TestListEpicIssues_FallsBackToEpicLinkField(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	result, err := api.ListEpicIssues(conn(srv.URL), "PROJ-1")
+	result, err := api.ListEpicIssues(t.Context(), conn(srv.URL), "PROJ-1")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -115,7 +115,7 @@ func TestAddIssuesToEpic_ParentFieldSucceeds(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	err := api.AddIssuesToEpic(conn(srv.URL), "EPIC-1", []string{"PROJ-1", "PROJ-2"})
+	err := api.AddIssuesToEpic(t.Context(), conn(srv.URL), "EPIC-1", []string{"PROJ-1", "PROJ-2"})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -134,7 +134,7 @@ func TestAddIssuesToEpic_ReportsFailures(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	err := api.AddIssuesToEpic(conn(srv.URL), "EPIC-1", []string{"PROJ-1"})
+	err := api.AddIssuesToEpic(t.Context(), conn(srv.URL), "EPIC-1", []string{"PROJ-1"})
 	if err == nil {
 		t.Fatal("expected error, got nil")
 	}
@@ -151,7 +151,7 @@ func TestBuildEpicFields_SetsEpicNameWhenFieldExists(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	fields := api.BuildEpicFields(conn(srv.URL), "PROJ", "My Epic Name", "My Epic Summary")
+	fields := api.BuildEpicFields(t.Context(), conn(srv.URL), "PROJ", "My Epic Name", "My Epic Summary")
 	if fields["customfield_10011"] != "My Epic Name" {
 		t.Errorf("expected Epic Name field to be set, got: %+v", fields)
 	}
@@ -166,7 +166,7 @@ func TestBuildEpicFields_OmitsEpicNameWhenFieldMissing(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	fields := api.BuildEpicFields(conn(srv.URL), "PROJ", "My Epic Name", "My Epic Summary")
+	fields := api.BuildEpicFields(t.Context(), conn(srv.URL), "PROJ", "My Epic Name", "My Epic Summary")
 	for k := range fields {
 		if strings.HasPrefix(k, "customfield_") {
 			t.Errorf("did not expect a custom field to be set, got: %+v", fields)

@@ -69,7 +69,7 @@ func runEpicExplore(args []string) {
 
 // epicExplorer lists a project's epics as explorer groups.
 func epicExplorer(conn api.JiraConnection, project string) (explorer, error) {
-	epics, err := ops.ListEpics(conn, project)
+	epics, err := ops.ListEpics(cliContext(), conn, project)
 	if err != nil {
 		return explorer{}, err
 	}
@@ -78,7 +78,7 @@ func epicExplorer(conn api.JiraConnection, project string) (explorer, error) {
 		groups[i] = tui.ExplorerGroup{ID: t.Key, Title: t.Key + " " + t.Summary, Detail: t.Status}
 	}
 	load := func(g tui.ExplorerGroup) ([]tui.Ticket, error) {
-		issues, err := ops.ListEpicIssues(conn, g.ID)
+		issues, err := ops.ListEpicIssues(cliContext(), conn, g.ID)
 		return issuesToTickets(issues), err
 	}
 	return explorer{title: "Epics in " + project, groups: groups, load: load}, nil
@@ -108,7 +108,7 @@ func sprintExplorer(conn api.JiraConnection, scope ops.SprintScope, all bool) (e
 	if all {
 		state = ""
 	}
-	board, sprints, err := ops.ListSprints(conn, scope, state)
+	board, sprints, err := ops.ListSprints(cliContext(), conn, scope, state)
 	if err != nil {
 		return explorer{}, err
 	}
@@ -121,7 +121,7 @@ func sprintExplorer(conn api.JiraConnection, scope ops.SprintScope, all bool) (e
 	}
 	scope.BoardID = board.ID
 	ex.load = func(g tui.ExplorerGroup) ([]tui.Ticket, error) {
-		got, err := ops.ListSprintIssues(conn, scope, g.ID, "")
+		got, err := ops.ListSprintIssues(cliContext(), conn, scope, g.ID, "")
 		return issuesToTickets(got.Issues), err
 	}
 	return ex, nil

@@ -33,7 +33,7 @@ func runDiagnose(args []string) {
 	}
 
 	if *userID {
-		me, err := ops.WhoAmI(mustConnect())
+		me, err := ops.WhoAmI(cliContext(), mustConnect())
 		if err != nil {
 			fatal("%v", err)
 		}
@@ -59,7 +59,7 @@ func runConnectionChecks() {
 		fmt.Printf("  %s %s\n", tui.ErrorStyle.Render("✗ Credentials:"), err.Error())
 		return
 	}
-	printDiagnosis(ops.Diagnose(conn))
+	printDiagnosis(ops.Diagnose(cliContext(), conn))
 }
 
 // printDiagnosis reports each check in order, stopping at the first failure.
@@ -116,7 +116,7 @@ func runDiagnoseListFields() {
 // fetchSortedFields retrieves all fields and sorts them alphabetically by name.
 func fetchSortedFields() []api.Field {
 	conn := mustConnect()
-	fields, err := api.FetchFields(conn)
+	fields, err := api.FetchFields(cliContext(), conn)
 	if err != nil {
 		fatal("fetching field list: %v", err)
 	}
@@ -141,7 +141,7 @@ func printFieldTable(fields []api.Field) {
 // custom field), so the correct ID can be found for a JQL filter or config file.
 func runDiagnoseTeam(issueKey, teamField string) {
 	conn := mustConnect()
-	issue, err := api.FetchIssue(conn, issueKey)
+	issue, err := api.FetchIssue(cliContext(), conn, issueKey)
 	if err != nil {
 		fatal("fetching %s: %v", issueKey, err)
 	}

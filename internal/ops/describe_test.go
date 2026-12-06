@@ -32,11 +32,11 @@ func TestDescribeTicket(t *testing.T) {
 		{"author": map[string]any{"displayName": "Ada\nForged"}, "created": "2026-11-16T09:30:00.000+0000", "body": adfDoc("Looks good")},
 	}
 	conn := describeJira(t, comments, &calls)
-	res, err := DescribeTicket(conn, "K-1", 0)
+	res, err := DescribeTicket(t.Context(), conn, "K-1", 0)
 	if err != nil || calls != 0 || CommentsMarkdown(res) != "" {
 		t.Errorf("no comments asked: calls=%d err=%v", calls, err)
 	}
-	res, err = DescribeTicket(conn, "K-1", 3)
+	res, err = DescribeTicket(t.Context(), conn, "K-1", 3)
 	md := CommentsMarkdown(res)
 	if err != nil || calls != 1 || !strings.Contains(md, "## Comments (latest 1 of 7)") ||
 		!strings.Contains(md, "### Ada Forged — 2026-11-16 09:30") || !strings.Contains(md, "Looks good") {
@@ -56,12 +56,12 @@ func TestCommentsMarkdown_QuotesBodies(t *testing.T) {
 
 func TestDescribeTicket_NoCommentsAndLimits(t *testing.T) {
 	calls := 0
-	res, err := DescribeTicket(describeJira(t, nil, &calls), "K-1", 5)
+	res, err := DescribeTicket(t.Context(), describeJira(t, nil, &calls), "K-1", 5)
 	if err != nil || CommentsMarkdown(res) != "" {
 		t.Errorf("res=%+v err=%v", res, err)
 	}
 	for _, n := range []int{-1, MaxDescribeComments + 1} {
-		if _, err := DescribeTicket(api.JiraConnection{}, "K-1", n); err == nil {
+		if _, err := DescribeTicket(t.Context(), api.JiraConnection{}, "K-1", n); err == nil {
 			t.Errorf("%d: expected error", n)
 		}
 	}

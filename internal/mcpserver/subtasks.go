@@ -39,7 +39,7 @@ func createSubtaskTool() mcp.Tool {
 }
 
 func handleCreateSubtask(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		parentKey, err := req.RequireString("parent_key")
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
@@ -49,13 +49,13 @@ func handleCreateSubtask(conn api.JiraConnection) server.ToolHandlerFunc {
 			return mcp.NewToolResultError(err.Error()), nil
 		}
 
-		inherited, err := fetchInheritedFields(conn, parentKey)
+		inherited, err := fetchInheritedFields(ctx, conn, parentKey)
 		if err != nil {
 			return mcp.NewToolResultError(fmt.Sprintf("fetching parent %s: %v", parentKey, err)), nil
 		}
 
 		fields := buildSubtaskFields(parentKey, inherited, summary, req.GetString("description", ""))
-		result, err := api.CreateIssue(conn, fields)
+		result, err := api.CreateIssue(ctx, conn, fields)
 		if err != nil {
 			return mcp.NewToolResultError(fmt.Sprintf("creating subtask: %v", err)), nil
 		}
@@ -68,8 +68,8 @@ func handleCreateSubtask(conn api.JiraConnection) server.ToolHandlerFunc {
 }
 
 // fetchInheritedFields retrieves the parent ticket and extracts the fields to copy onto a subtask.
-func fetchInheritedFields(conn api.JiraConnection, parentKey string) (map[string]any, error) {
-	issue, err := api.FetchIssue(conn, parentKey)
+func fetchInheritedFields(ctx context.Context, conn api.JiraConnection, parentKey string) (map[string]any, error) {
+	issue, err := api.FetchIssue(ctx, conn, parentKey)
 	if err != nil {
 		return nil, err
 	}

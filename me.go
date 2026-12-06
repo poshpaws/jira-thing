@@ -16,7 +16,7 @@ func runMe(args []string) {
 	if err := fs.Parse(args); err != nil || fs.NArg() > 0 {
 		fatal("usage: jira-thing me [-json]")
 	}
-	me, err := ops.WhoAmI(mustConnect())
+	me, err := ops.WhoAmI(cliContext(), mustConnect())
 	if err != nil {
 		fatal("%s", termsafe.Clean(err.Error()))
 		return

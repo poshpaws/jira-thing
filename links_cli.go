@@ -85,7 +85,7 @@ func runLink(args []string) {
 		})
 		return
 	}
-	if err := api.LinkIssues(conn, flags.outward, flags.inward, linkType.Name); err != nil {
+	if err := api.LinkIssues(cliContext(), conn, flags.outward, flags.inward, linkType.Name); err != nil {
 		fatal("linking %s to %s: %v", flags.outward, flags.inward, err)
 	}
 	reportLinked(flags, linkType)
@@ -107,7 +107,7 @@ func runUnlink(args []string) {
 		fatal(unlinkUsage)
 	}
 	key, other := args[0], args[1]
-	if err := api.UnlinkIssues(mustConnect(), key, other); err != nil {
+	if err := api.UnlinkIssues(cliContext(), mustConnect(), key, other); err != nil {
 		fatal("unlinking %s from %s: %v", key, other, err)
 	}
 	fmt.Printf("%s %s from %s\n", tui.SuccessStyle.Render("Unlinked"), tui.KeyStyle.Render(key), tui.KeyStyle.Render(other))
@@ -125,7 +125,7 @@ func runRemoteLink(args []string) {
 		*title = *linkURL
 	}
 	key := fs.Arg(0)
-	if err := api.AddRemoteLink(mustConnect(), key, *linkURL, *title); err != nil {
+	if err := api.AddRemoteLink(cliContext(), mustConnect(), key, *linkURL, *title); err != nil {
 		fatal("adding remote link to %s: %v", key, err)
 	}
 	fmt.Printf("%s %s\n", tui.SuccessStyle.Render("Added remote link to"), tui.KeyStyle.Render(key))
@@ -133,7 +133,7 @@ func runRemoteLink(args []string) {
 
 // mustFetchLinkTypes reads the instance's live link types, exiting on failure.
 func mustFetchLinkTypes(conn api.JiraConnection) []api.IssueLinkType {
-	types, err := api.FetchIssueLinkTypes(conn)
+	types, err := api.FetchIssueLinkTypes(cliContext(), conn)
 	if err != nil {
 		fatal("fetching link types: %v", err)
 	}

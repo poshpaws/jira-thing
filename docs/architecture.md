@@ -31,6 +31,7 @@ flowchart LR
 
 - A new feature is built in this order: `internal/ops` function with tests, then the MCP tool, then the CLI command, then the TUI/menu entry where one applies.
 - MCP handlers and CLI `run*` functions do not call `internal/api` to change anything; they call `internal/ops`.
+- Every `internal/api` and `internal/ops` function that reaches Jira or Confluence takes `ctx context.Context` first, and the HTTP request is built with it. MCP handlers pass the tool call's `ctx`, so a cancelled MCP request stops its Jira calls. CLI and TUI code passes `cliContext()` (commands.go), the one place to add signal-driven cancellation.
 - Top-level commands are registered in `commandTable` (commands.go): primary name, aliases, run func. `parity_test.go` reads that table plus the sub-command dispatch switches and fails if a command has no mapped MCP tool, unless it is listed as local-only (`version`, `completion`, `menu`, `state`, `open`, ...).
 
 ## Package Responsibilities

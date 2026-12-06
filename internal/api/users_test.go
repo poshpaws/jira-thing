@@ -23,7 +23,7 @@ func TestSearchUsers_SendsQueryAndDecodes(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	users, err := api.SearchUsers(conn(srv.URL), "ada l", 5)
+	users, err := api.SearchUsers(t.Context(), conn(srv.URL), "ada l", 5)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -54,7 +54,7 @@ func TestAssignIssue_Body(t *testing.T) {
 			}))
 			defer srv.Close()
 
-			if err := api.AssignIssue(conn(srv.URL), "K-1", tt.accountID); err != nil {
+			if err := api.AssignIssue(t.Context(), conn(srv.URL), "K-1", tt.accountID); err != nil {
 				t.Fatal(err)
 			}
 			if v, ok := body["accountId"]; !ok || v != tt.want {
@@ -65,7 +65,7 @@ func TestAssignIssue_Body(t *testing.T) {
 }
 
 func TestAssignIssue_RejectsBadKey(t *testing.T) {
-	if err := api.AssignIssue(conn("https://example.invalid"), "../x", nil); err == nil {
+	if err := api.AssignIssue(t.Context(), conn("https://example.invalid"), "../x", nil); err == nil {
 		t.Error("expected invalid key error")
 	}
 }

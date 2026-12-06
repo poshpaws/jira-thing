@@ -22,7 +22,7 @@ func TestDeleteIssue_Cascade(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	if err := api.DeleteIssue(conn(srv.URL), "PROJ-1", true); err != nil {
+	if err := api.DeleteIssue(t.Context(), conn(srv.URL), "PROJ-1", true); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 }
@@ -36,7 +36,7 @@ func TestDeleteIssue_NoCascade(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	if err := api.DeleteIssue(conn(srv.URL), "PROJ-1", false); err != nil {
+	if err := api.DeleteIssue(t.Context(), conn(srv.URL), "PROJ-1", false); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 }
@@ -47,7 +47,7 @@ func TestDeleteIssue_409HasSubtasks(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	err := api.DeleteIssue(conn(srv.URL), "PROJ-1", false)
+	err := api.DeleteIssue(t.Context(), conn(srv.URL), "PROJ-1", false)
 	if err == nil {
 		t.Fatal("expected error for 409, got nil")
 	}
@@ -70,7 +70,7 @@ func TestAddWorklog_Success(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	if err := api.AddWorklog(conn(srv.URL), "PROJ-1", "2h", nil); err != nil {
+	if err := api.AddWorklog(t.Context(), conn(srv.URL), "PROJ-1", "2h", nil); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 }
@@ -81,7 +81,7 @@ func TestAddWorklog_400(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	err := api.AddWorklog(conn(srv.URL), "PROJ-1", "bad", nil)
+	err := api.AddWorklog(t.Context(), conn(srv.URL), "PROJ-1", "bad", nil)
 	if err == nil {
 		t.Fatal("expected error for 400, got nil")
 	}

@@ -36,12 +36,12 @@ func searchUsersTool() mcp.Tool {
 }
 
 func handleSearchUsers(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		query, err := req.RequireString("query")
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
 		}
-		users, err := ops.SearchUsers(conn, query)
+		users, err := ops.SearchUsers(ctx, conn, query)
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
 		}
@@ -82,7 +82,7 @@ func assignTicketTool() mcp.Tool {
 }
 
 func handleAssignTicket(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		key, err := req.RequireString("ticket_key")
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
@@ -91,7 +91,7 @@ func handleAssignTicket(conn api.JiraConnection) server.ToolHandlerFunc {
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
 		}
-		res, err := ops.AssignTicket(conn, ops.AssignRequest{Key: key, Assignee: assignee}, req.GetBool("dry_run", false))
+		res, err := ops.AssignTicket(ctx, conn, ops.AssignRequest{Key: key, Assignee: assignee}, req.GetBool("dry_run", false))
 		if err != nil {
 			return mcp.NewToolResultError(assignErrorText(err)), nil
 		}

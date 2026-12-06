@@ -1,6 +1,7 @@
 package ops
 
 import (
+	"context"
 	"fmt"
 	"strings"
 
@@ -25,11 +26,11 @@ type DescribeResult struct {
 }
 
 // DescribeTicket fetches a ticket and, when comments > 0, its newest comments.
-func DescribeTicket(conn api.JiraConnection, key string, comments int) (DescribeResult, error) {
+func DescribeTicket(ctx context.Context, conn api.JiraConnection, key string, comments int) (DescribeResult, error) {
 	if comments < 0 || comments > MaxDescribeComments {
 		return DescribeResult{}, fmt.Errorf("comments must be between 0 and %d", MaxDescribeComments)
 	}
-	issue, err := api.FetchIssue(conn, key)
+	issue, err := api.FetchIssue(ctx, conn, key)
 	if err != nil {
 		return DescribeResult{}, fmt.Errorf("fetching %s: %w", key, err)
 	}
@@ -37,7 +38,7 @@ func DescribeTicket(conn api.JiraConnection, key string, comments int) (Describe
 	if comments == 0 {
 		return res, nil
 	}
-	page, err := api.FetchRecentComments(conn, key, comments)
+	page, err := api.FetchRecentComments(ctx, conn, key, comments)
 	if err != nil {
 		return DescribeResult{}, fmt.Errorf("fetching comments on %s: %w", key, err)
 	}

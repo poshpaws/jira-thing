@@ -22,7 +22,7 @@ func TestFetchProjects_ReturnsList(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	projects, err := api.FetchProjects(conn(srv.URL))
+	projects, err := api.FetchProjects(t.Context(), conn(srv.URL))
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -37,7 +37,7 @@ func TestFetchProjects_500(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	_, err := api.FetchProjects(conn(srv.URL))
+	_, err := api.FetchProjects(t.Context(), conn(srv.URL))
 	if err == nil {
 		t.Fatal("expected error, got nil")
 	}
@@ -55,7 +55,7 @@ func TestFetchProjectVersions_ReturnsList(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	versions, err := api.FetchProjectVersions(conn(srv.URL), "PROJ")
+	versions, err := api.FetchProjectVersions(t.Context(), conn(srv.URL), "PROJ")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -70,7 +70,7 @@ func TestFetchProjectVersions_404(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	_, err := api.FetchProjectVersions(conn(srv.URL), "BAD")
+	_, err := api.FetchProjectVersions(t.Context(), conn(srv.URL), "BAD")
 	if err == nil {
 		t.Fatal("expected error, got nil")
 	}
@@ -87,7 +87,7 @@ func TestFetchProjects_PaginatesUntilLast(t *testing.T) {
 		})
 	}))
 	defer srv.Close()
-	projects, err := api.FetchProjects(conn(srv.URL))
+	projects, err := api.FetchProjects(t.Context(), conn(srv.URL))
 	if err != nil || len(projects) != 2 || strings.Join(starts, ",") != "0,1" {
 		t.Errorf("projects=%+v starts=%v err=%v", projects, starts, err)
 	}
@@ -95,7 +95,7 @@ func TestFetchProjects_PaginatesUntilLast(t *testing.T) {
 
 func TestFetchProjectVersions_RejectsBadKey(t *testing.T) {
 	for _, key := range []string{"", "../myself", "PROJ?x=1", "PR OJ"} {
-		if _, err := api.FetchProjectVersions(conn("https://unused.invalid"), key); err == nil {
+		if _, err := api.FetchProjectVersions(t.Context(), conn("https://unused.invalid"), key); err == nil {
 			t.Errorf("key %q: expected an error", key)
 		}
 	}
@@ -112,7 +112,7 @@ func TestFetchProjectVersions_OrdersByReleaseDate(t *testing.T) {
 		}})
 	}))
 	defer srv.Close()
-	versions, err := api.FetchProjectVersions(conn(srv.URL), "PROJ")
+	versions, err := api.FetchProjectVersions(t.Context(), conn(srv.URL), "PROJ")
 	if err != nil || len(versions) != 1 || versions[0].ReleaseDate != "2026-12-01" || !versions[0].Overdue {
 		t.Errorf("versions=%+v err=%v", versions, err)
 	}
@@ -129,11 +129,11 @@ func TestFetchRecentComments_NewestNOldestFirst(t *testing.T) {
 		}})
 	}))
 	defer srv.Close()
-	res, err := api.FetchRecentComments(conn(srv.URL), "PROJ-1", 2)
+	res, err := api.FetchRecentComments(t.Context(), conn(srv.URL), "PROJ-1", 2)
 	if err != nil || res.Total != 5 || len(res.Comments) != 2 || res.Comments[0].Created != "2026-11-15" {
 		t.Errorf("res=%+v err=%v", res, err)
 	}
-	if _, err := api.FetchRecentComments(conn(srv.URL), "../x", 2); err == nil {
+	if _, err := api.FetchRecentComments(t.Context(), conn(srv.URL), "../x", 2); err == nil {
 		t.Error("expected bad key error")
 	}
 }

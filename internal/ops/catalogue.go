@@ -1,6 +1,7 @@
 package ops
 
 import (
+	"context"
 	"errors"
 	"fmt"
 
@@ -29,8 +30,8 @@ func ProjectOrConfig(cfg config.Config, project string) string {
 
 // ListBoards returns the Agile boards visible to the user, optionally only a
 // project's.
-func ListBoards(conn api.JiraConnection, project string) ([]api.Board, error) {
-	boards, err := api.FetchBoards(conn, project)
+func ListBoards(ctx context.Context, conn api.JiraConnection, project string) ([]api.Board, error) {
+	boards, err := api.FetchBoards(ctx, conn, project)
 	if err != nil {
 		return nil, fmt.Errorf("fetching boards: %w", err)
 	}
@@ -38,8 +39,8 @@ func ListBoards(conn api.JiraConnection, project string) ([]api.Board, error) {
 }
 
 // ListProjects returns every project the user can browse.
-func ListProjects(conn api.JiraConnection) ([]api.Project, error) {
-	projects, err := api.FetchProjects(conn)
+func ListProjects(ctx context.Context, conn api.JiraConnection) ([]api.Project, error) {
+	projects, err := api.FetchProjects(ctx, conn)
 	if err != nil {
 		return nil, fmt.Errorf("fetching projects: %w", err)
 	}
@@ -55,11 +56,11 @@ type ReleaseFilter struct {
 }
 
 // ListReleases returns a project's releases, newest release date first.
-func ListReleases(conn api.JiraConnection, f ReleaseFilter) ([]api.ProjectVersion, error) {
+func ListReleases(ctx context.Context, conn api.JiraConnection, f ReleaseFilter) ([]api.ProjectVersion, error) {
 	if f.Project == "" {
 		return nil, ErrProjectRequired
 	}
-	versions, err := api.FetchProjectVersions(conn, f.Project)
+	versions, err := api.FetchProjectVersions(ctx, conn, f.Project)
 	if err != nil {
 		return nil, fmt.Errorf("fetching releases for %s: %w", f.Project, err)
 	}

@@ -19,7 +19,7 @@ func TestCloneTicket_ReplacesAndOverridesLabels(t *testing.T) {
 	}
 	j := &lifecycleJira{source: source}
 	req := CloneRequest{SourceKey: "SRC-1", Labels: []string{"new"}, Replace: []Replacement{{Find: "foo", Replace: "bar"}}}
-	res, err := CloneTicket(startLifecycle(t, j), req, false)
+	res, err := CloneTicket(t.Context(), startLifecycle(t, j), req, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -61,7 +61,7 @@ func prettyText(v any) string {
 
 func TestCloneTicket_DryRunSendsNothing(t *testing.T) {
 	j := &lifecycleJira{source: map[string]any{"project": map[string]any{"key": "PROJ"}, "issuetype": map[string]any{"name": "Task"}, "summary": "S"}}
-	res, err := CloneTicket(startLifecycle(t, j), CloneRequest{SourceKey: "SRC-1"}, true)
+	res, err := CloneTicket(t.Context(), startLifecycle(t, j), CloneRequest{SourceKey: "SRC-1"}, true)
 	if err != nil || res.Status != StatusDryRun || len(j.requests) != 0 || res.Payload == nil {
 		t.Errorf("res=%+v requests=%v err=%v", res, j.requests, err)
 	}
@@ -105,7 +105,7 @@ func TestDeleteTicket(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			j := &lifecycleJira{source: tt.source}
-			res, err := DeleteTicket(startLifecycle(t, j), tt.req, tt.dryRun)
+			res, err := DeleteTicket(t.Context(), startLifecycle(t, j), tt.req, tt.dryRun)
 			sent := strings.Join(j.requests, " ")
 			if !errors.Is(err, tt.wantErr) || tt.wantSent == "" && sent != "" || !strings.Contains(sent, tt.wantSent) {
 				t.Errorf("res=%+v err=%v sent=%s", res, err, sent)
@@ -116,7 +116,7 @@ func TestDeleteTicket(t *testing.T) {
 
 func TestDeleteTicket_DryRunListsSubtasks(t *testing.T) {
 	j := &lifecycleJira{source: map[string]any{"summary": "Parent", "subtasks": []any{map[string]any{"key": "K-2"}}}}
-	res, err := DeleteTicket(startLifecycle(t, j), DeleteRequest{Key: "K-1", Cascade: true}, true)
+	res, err := DeleteTicket(t.Context(), startLifecycle(t, j), DeleteRequest{Key: "K-1", Cascade: true}, true)
 	if err != nil || res.Status != StatusDryRun || res.Summary != "Parent" || len(res.Subtasks) != 1 {
 		t.Errorf("res=%+v err=%v", res, err)
 	}
@@ -125,19 +125,19 @@ func TestDeleteTicket_DryRunListsSubtasks(t *testing.T) {
 func TestLogWork(t *testing.T) {
 	j := &lifecycleJira{}
 	conn := startLifecycle(t, j)
-	if _, err := LogWork(conn, WorklogRequest{Key: "K-1"}, false); !errors.Is(err, ErrTimeSpentRequired) {
+	if _, err := LogWork(t.Context(), conn, WorklogRequest{Key: "K-1"}, false); !errors.Is(err, ErrTimeSpentRequired) {
 		t.Errorf("expected ErrTimeSpentRequired, got %v", err)
 	}
 	for _, bad := range []string{"2 hours", "h", "2x", "1h; drop"} {
-		if _, err := LogWork(conn, WorklogRequest{Key: "K-1", TimeSpent: bad}, false); err == nil {
+		if _, err := LogWork(t.Context(), conn, WorklogRequest{Key: "K-1", TimeSpent: bad}, false); err == nil {
 			t.Errorf("%q: expected a format error", bad)
 		}
 	}
-	dry, err := LogWork(conn, WorklogRequest{Key: "K-1", TimeSpent: "1d 2h 30m"}, true)
+	dry, err := LogWork(t.Context(), conn, WorklogRequest{Key: "K-1", TimeSpent: "1d 2h 30m"}, true)
 	if err != nil || dry.Status != StatusDryRun || len(j.requests) != 0 {
 		t.Errorf("dry=%+v requests=%v err=%v", dry, j.requests, err)
 	}
-	res, err := LogWork(conn, WorklogRequest{Key: "K-1", TimeSpent: "1.5h", Comment: "**did** it"}, false)
+	res, err := LogWork(t.Context(), conn, WorklogRequest{Key: "K-1", TimeSpent: "1.5h", Comment: "**did** it"}, false)
 	if err != nil || res.Status != StatusLogged || j.bodies[0]["timeSpent"] != "1.5h" || j.bodies[0]["comment"] == nil {
 		t.Errorf("res=%+v body=%v err=%v", res, j.bodies, err)
 	}

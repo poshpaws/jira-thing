@@ -49,7 +49,7 @@ func TestFetchConfluencePage_Found(t *testing.T) {
 	defer srv.Close()
 
 	conn := JiraConnection{BaseURL: srv.URL, Email: "u@example.com", APIToken: "tok"}
-	page, err := FetchConfluencePage(conn, "ENG", "Toil Tracker")
+	page, err := FetchConfluencePage(t.Context(), conn, "ENG", "Toil Tracker")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -72,7 +72,7 @@ func TestFetchConfluencePage_NotFound(t *testing.T) {
 	defer srv.Close()
 
 	conn := JiraConnection{BaseURL: srv.URL, Email: "u@example.com", APIToken: "tok"}
-	_, err := FetchConfluencePage(conn, "ENG", "Missing Page")
+	_, err := FetchConfluencePage(t.Context(), conn, "ENG", "Missing Page")
 	if err == nil {
 		t.Fatal("expected error for missing page")
 	}
@@ -88,7 +88,7 @@ func TestFetchConfluencePage_APIError(t *testing.T) {
 	defer srv.Close()
 
 	conn := JiraConnection{BaseURL: srv.URL, Email: "u@example.com", APIToken: "tok"}
-	_, err := FetchConfluencePage(conn, "ENG", "Toil Tracker")
+	_, err := FetchConfluencePage(t.Context(), conn, "ENG", "Toil Tracker")
 	if err == nil {
 		t.Fatal("expected error for 500")
 	}
@@ -110,7 +110,7 @@ func TestUpdateConfluencePage_Success(t *testing.T) {
 	defer srv.Close()
 
 	conn := JiraConnection{BaseURL: srv.URL, Email: "u@example.com", APIToken: "tok"}
-	if err := UpdateConfluencePage(conn, "12345", 5, "Toil Tracker", "<p>content</p>"); err != nil {
+	if err := UpdateConfluencePage(t.Context(), conn, "12345", 5, "Toil Tracker", "<p>content</p>"); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	ver, _ := capturedBody["version"].(map[string]any)
@@ -135,7 +135,7 @@ func TestUpdateConfluencePage_Error(t *testing.T) {
 	defer srv.Close()
 
 	conn := JiraConnection{BaseURL: srv.URL, Email: "u@example.com", APIToken: "tok"}
-	if err := UpdateConfluencePage(conn, "12345", 5, "Toil Tracker", "<p>x</p>"); err == nil {
+	if err := UpdateConfluencePage(t.Context(), conn, "12345", 5, "Toil Tracker", "<p>x</p>"); err == nil {
 		t.Fatal("expected error for 403")
 	}
 }
@@ -163,7 +163,7 @@ func TestListChildPages_ReturnsPagesWithBody(t *testing.T) {
 	defer srv.Close()
 
 	conn := JiraConnection{BaseURL: srv.URL, Email: "u@example.com", APIToken: "tok"}
-	pages, err := ListChildPages(conn, "99")
+	pages, err := ListChildPages(t.Context(), conn, "99")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -186,7 +186,7 @@ func TestListChildPages_Empty(t *testing.T) {
 	defer srv.Close()
 
 	conn := JiraConnection{BaseURL: srv.URL, Email: "u@example.com", APIToken: "tok"}
-	pages, err := ListChildPages(conn, "99")
+	pages, err := ListChildPages(t.Context(), conn, "99")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -214,7 +214,7 @@ func TestCreateConfluencePage_Success(t *testing.T) {
 	defer srv.Close()
 
 	conn := JiraConnection{BaseURL: srv.URL, Email: "u@example.com", APIToken: "tok"}
-	page, err := CreateConfluencePage(conn, "ENG", "PROJ-1", "99", "<p>body</p>")
+	page, err := CreateConfluencePage(t.Context(), conn, "ENG", "PROJ-1", "99", "<p>body</p>")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -243,7 +243,7 @@ func TestCreateConfluencePage_Error(t *testing.T) {
 	defer srv.Close()
 
 	conn := JiraConnection{BaseURL: srv.URL, Email: "u@example.com", APIToken: "tok"}
-	if _, err := CreateConfluencePage(conn, "ENG", "PROJ-1", "99", "<p>body</p>"); err == nil {
+	if _, err := CreateConfluencePage(t.Context(), conn, "ENG", "PROJ-1", "99", "<p>body</p>"); err == nil {
 		t.Fatal("expected error for 400")
 	}
 }
@@ -266,7 +266,7 @@ func TestFetchConfluencePageBody_Success(t *testing.T) {
 	defer srv.Close()
 
 	conn := JiraConnection{BaseURL: srv.URL, Email: "u@example.com", APIToken: "tok"}
-	page, err := FetchConfluencePageBody(conn, "12345")
+	page, err := FetchConfluencePageBody(t.Context(), conn, "12345")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -280,7 +280,7 @@ func TestFetchConfluencePageBody_Success(t *testing.T) {
 
 func TestFetchConfluencePageBody_InvalidID(t *testing.T) {
 	conn := JiraConnection{BaseURL: "https://example.com", Email: "u@example.com", APIToken: "tok"}
-	if _, err := FetchConfluencePageBody(conn, "not-a-number"); err == nil {
+	if _, err := FetchConfluencePageBody(t.Context(), conn, "not-a-number"); err == nil {
 		t.Fatal("expected error for non-numeric page ID")
 	}
 }

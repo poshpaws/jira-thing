@@ -49,7 +49,7 @@ func runSprintAdd(args []string) {
 	f := parseSprintAddFlags(args)
 	conn := mustConnect()
 	req := ops.AddToSprintRequest{Scope: f.boards.scope(), Sprint: f.sprint, Keys: f.keys}
-	res, err := ops.AddToSprint(conn, req, f.dryRun)
+	res, err := ops.AddToSprint(cliContext(), conn, req, f.dryRun)
 	if err != nil {
 		fatal("%s", termsafe.Clean(err.Error()))
 		return
@@ -78,7 +78,7 @@ func menuListSprints(conn api.JiraConnection) {
 	if !ok {
 		return
 	}
-	board, sprints, err := ops.ListSprints(conn, scope, "")
+	board, sprints, err := ops.ListSprints(cliContext(), conn, scope, "")
 	if err != nil {
 		printMenuErr("%s", termsafe.Clean(err.Error()))
 		return
@@ -89,7 +89,7 @@ func menuListSprints(conn api.JiraConnection) {
 		return
 	}
 	scope.BoardID = board.ID
-	got, err := ops.ListSprintIssues(conn, scope, which, "")
+	got, err := ops.ListSprintIssues(cliContext(), conn, scope, which, "")
 	if err != nil {
 		printMenuErr("%s", termsafe.Clean(err.Error()))
 		return
@@ -108,7 +108,7 @@ func menuAddToSprint(conn api.JiraConnection) {
 	if which == "" || len(keys) == 0 {
 		return
 	}
-	res, err := ops.AddToSprint(conn, ops.AddToSprintRequest{Scope: scope, Sprint: which, Keys: keys}, false)
+	res, err := ops.AddToSprint(cliContext(), conn, ops.AddToSprintRequest{Scope: scope, Sprint: which, Keys: keys}, false)
 	if err != nil {
 		printMenuErr("%s", termsafe.Clean(err.Error()))
 		return

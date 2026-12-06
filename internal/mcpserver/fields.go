@@ -27,8 +27,8 @@ func listFieldsTool() mcp.Tool {
 }
 
 func handleListFields(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-		fields, err := api.FetchFields(conn)
+	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		fields, err := api.FetchFields(ctx, conn)
 		if err != nil {
 			return mcp.NewToolResultError(fmt.Sprintf("fetching fields: %v", err)), nil
 		}

@@ -1,6 +1,7 @@
 package ops
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"strings"
@@ -27,8 +28,8 @@ type DeleteResult struct {
 
 // InspectDelete returns what deleting a ticket would remove, without
 // deleting it, so a front end can show it before asking to confirm.
-func InspectDelete(conn api.JiraConnection, key string) (DeleteResult, error) {
-	fields, err := fetchFields(conn, key)
+func InspectDelete(ctx context.Context, conn api.JiraConnection, key string) (DeleteResult, error) {
+	fields, err := fetchFields(ctx, conn, key)
 	if err != nil {
 		return DeleteResult{}, err
 	}
@@ -44,8 +45,8 @@ func InspectDelete(conn api.JiraConnection, key string) (DeleteResult, error) {
 
 // DeleteTicket permanently deletes a ticket. It refuses one with subtasks
 // unless Cascade is set. With dryRun it reports what would go, deleting nothing.
-func DeleteTicket(conn api.JiraConnection, req DeleteRequest, dryRun bool) (DeleteResult, error) {
-	res, err := InspectDelete(conn, req.Key)
+func DeleteTicket(ctx context.Context, conn api.JiraConnection, req DeleteRequest, dryRun bool) (DeleteResult, error) {
+	res, err := InspectDelete(ctx, conn, req.Key)
 	if err != nil {
 		return DeleteResult{}, err
 	}
@@ -55,7 +56,7 @@ func DeleteTicket(conn api.JiraConnection, req DeleteRequest, dryRun bool) (Dele
 	if dryRun {
 		return res, nil
 	}
-	if err := api.DeleteIssue(conn, req.Key, req.Cascade); err != nil {
+	if err := api.DeleteIssue(ctx, conn, req.Key, req.Cascade); err != nil {
 		return DeleteResult{}, fmt.Errorf("deleting %s: %w", req.Key, err)
 	}
 	res.Status = StatusDeleted

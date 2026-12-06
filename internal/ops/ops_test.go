@@ -104,7 +104,7 @@ func startFake(t *testing.T, f *fakeJira) api.JiraConnection {
 func TestCreateTicket_TypedFieldsOverrideBase(t *testing.T) {
 	f := &fakeJira{}
 	conn := startFake(t, f)
-	res, err := CreateTicket(conn, CreateRequest{
+	res, err := CreateTicket(t.Context(), conn, CreateRequest{
 		Fields:  map[string]any{"project": "OLD", "summary": "base", "customfield_1": "x"},
 		Project: "PROJ", Summary: "Fix", Labels: []string{"a"}, Components: []string{"api"}, Assignee: "me",
 	}, CreateOptions{})
@@ -121,7 +121,7 @@ func TestCreateTicket_TypedFieldsOverrideBase(t *testing.T) {
 }
 
 func TestCreateTicket_MissingSummaryErrors(t *testing.T) {
-	_, err := CreateTicket(api.JiraConnection{}, CreateRequest{Project: "PROJ"}, CreateOptions{})
+	_, err := CreateTicket(t.Context(), api.JiraConnection{}, CreateRequest{Project: "PROJ"}, CreateOptions{})
 	if !errors.Is(err, ErrSummaryRequired) {
 		t.Errorf("expected ErrSummaryRequired, got %v", err)
 	}
@@ -130,7 +130,7 @@ func TestCreateTicket_MissingSummaryErrors(t *testing.T) {
 func TestCreateTicket_DedupeReportsExisting(t *testing.T) {
 	f := &fakeJira{existing: map[string]string{"Fix": "PROJ-7"}}
 	conn := startFake(t, f)
-	res, err := CreateTicket(conn, CreateRequest{Project: "PROJ", Summary: "fix "},
+	res, err := CreateTicket(t.Context(), conn, CreateRequest{Project: "PROJ", Summary: "fix "},
 		CreateOptions{Dedupe: NewDedupeGuard(conn, true)})
 	if err != nil || res.Status != StatusExists || res.Key != "PROJ-7" || len(f.created) != 0 {
 		t.Errorf("res=%+v err=%v created=%d", res, err, len(f.created))
@@ -140,7 +140,7 @@ func TestCreateTicket_DedupeReportsExisting(t *testing.T) {
 func TestCreateTicket_DedupeSearchFailureCreatesNothing(t *testing.T) {
 	f := &fakeJira{searchFail: true}
 	conn := startFake(t, f)
-	_, err := CreateTicket(conn, CreateRequest{Project: "PROJ", Summary: "S"},
+	_, err := CreateTicket(t.Context(), conn, CreateRequest{Project: "PROJ", Summary: "S"},
 		CreateOptions{Dedupe: NewDedupeGuard(conn, true)})
 	if err == nil || !strings.Contains(err.Error(), "nothing created") || len(f.created) != 0 {
 		t.Errorf("err=%v created=%d", err, len(f.created))
@@ -148,7 +148,7 @@ func TestCreateTicket_DedupeSearchFailureCreatesNothing(t *testing.T) {
 }
 
 func TestCreateTicket_DedupeWithoutProjectErrors(t *testing.T) {
-	_, err := CreateTicket(api.JiraConnection{}, CreateRequest{Summary: "S"},
+	_, err := CreateTicket(t.Context(), api.JiraConnection{}, CreateRequest{Summary: "S"},
 		CreateOptions{Dedupe: NewDedupeGuard(api.JiraConnection{}, true)})
 	if !errors.Is(err, ErrDedupeNeedsProject) {
 		t.Errorf("expected ErrDedupeNeedsProject, got %v", err)
@@ -160,14 +160,14 @@ func TestCreateTicket_DryRunSendsNothingAndRemembers(t *testing.T) {
 	conn := startFake(t, f)
 	guard := NewDedupeGuard(conn, true)
 	opts := CreateOptions{Dedupe: guard, DryRun: true, Label: "ticket 1 in this batch"}
-	res, err := CreateTicket(conn, CreateRequest{Project: "PROJ", Summary: "S", Parent: "PROJ-1"}, opts)
+	res, err := CreateTicket(t.Context(), conn, CreateRequest{Project: "PROJ", Summary: "S", Parent: "PROJ-1"}, opts)
 	if err != nil || res.Status != StatusDryRun || res.Parent != "PROJ-1" || len(f.created) != 0 {
 		t.Fatalf("res=%+v err=%v", res, err)
 	}
 	if _, ok := res.Payload["parent"]; ok {
 		t.Errorf("parent must not be in the POST payload: %v", res.Payload)
 	}
-	again, _ := CreateTicket(conn, CreateRequest{Project: "PROJ", Summary: "s"}, opts)
+	again, _ := CreateTicket(t.Context(), conn, CreateRequest{Project: "PROJ", Summary: "s"}, opts)
 	if again.Status != StatusExists || again.Key != "ticket 1 in this batch" {
 		t.Errorf("expected repeat flagged, got %+v", again)
 	}
@@ -176,7 +176,7 @@ func TestCreateTicket_DryRunSendsNothingAndRemembers(t *testing.T) {
 func TestCreateTicket_ParentLinkFailureReportedNotFatal(t *testing.T) {
 	f := &fakeJira{linkFail: true}
 	conn := startFake(t, f)
-	res, err := CreateTicket(conn, CreateRequest{Project: "PROJ", Summary: "S", Parent: "PROJ-1"}, CreateOptions{})
+	res, err := CreateTicket(t.Context(), conn, CreateRequest{Project: "PROJ", Summary: "S", Parent: "PROJ-1"}, CreateOptions{})
 	if err != nil || res.Key != "NEW-1" || res.ParentErr == nil {
 		t.Errorf("res=%+v err=%v", res, err)
 	}
@@ -184,14 +184,14 @@ func TestCreateTicket_ParentLinkFailureReportedNotFatal(t *testing.T) {
 
 func TestPreparePayload_ResolvesSelfMarker(t *testing.T) {
 	conn := startFake(t, &fakeJira{})
-	payload, _, err := PreparePayload(conn, map[string]any{"assignee": template.AssigneeSelf})
+	payload, _, err := PreparePayload(t.Context(), conn, map[string]any{"assignee": template.AssigneeSelf})
 	if err != nil || nestedStr(payload, "assignee", "accountId") != "acc-me" {
 		t.Errorf("payload=%v err=%v", payload, err)
 	}
 }
 
 func TestUpdateTicket_NothingToUpdate(t *testing.T) {
-	if _, err := UpdateTicket(api.JiraConnection{}, UpdateRequest{Key: "K-1"}, false); !errors.Is(err, ErrNothingToUpdate) {
+	if _, err := UpdateTicket(t.Context(), api.JiraConnection{}, UpdateRequest{Key: "K-1"}, false); !errors.Is(err, ErrNothingToUpdate) {
 		t.Errorf("expected ErrNothingToUpdate, got %v", err)
 	}
 }
@@ -199,7 +199,7 @@ func TestUpdateTicket_NothingToUpdate(t *testing.T) {
 func TestUpdateTicket_SendsOnlyGivenFields(t *testing.T) {
 	f := &fakeJira{}
 	conn := startFake(t, f)
-	res, err := UpdateTicket(conn, UpdateRequest{Key: "K-1", Priority: "High", Description: "# Hi"}, false)
+	res, err := UpdateTicket(t.Context(), conn, UpdateRequest{Key: "K-1", Priority: "High", Description: "# Hi"}, false)
 	if err != nil || res.Status != StatusEdited || len(f.updates) != 1 {
 		t.Fatalf("res=%+v err=%v updates=%v", res, err, f.updates)
 	}
@@ -211,7 +211,7 @@ func TestUpdateTicket_SendsOnlyGivenFields(t *testing.T) {
 func TestUpdateTicket_DryRunSendsNothing(t *testing.T) {
 	f := &fakeJira{}
 	conn := startFake(t, f)
-	res, err := UpdateTicket(conn, UpdateRequest{Key: "K-1", Summary: "S", Parent: "P-1"}, true)
+	res, err := UpdateTicket(t.Context(), conn, UpdateRequest{Key: "K-1", Summary: "S", Parent: "P-1"}, true)
 	if err != nil || res.Status != StatusDryRun || len(f.updates) != 0 || f.links != 0 {
 		t.Errorf("res=%+v err=%v", res, err)
 	}
@@ -229,7 +229,7 @@ func TestResolveAssignee(t *testing.T) {
 		{"557058:f58131cb-b67d-43c7-b30d-6b58d40bd077", "557058:f58131cb-b67d-43c7-b30d-6b58d40bd077"},
 	}
 	for _, tt := range tests {
-		got, err := ResolveAssignee(conn, tt.arg)
+		got, err := ResolveAssignee(t.Context(), conn, tt.arg)
 		if err != nil {
 			t.Fatalf("%s: %v", tt.arg, err)
 		}

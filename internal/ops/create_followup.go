@@ -1,6 +1,7 @@
 package ops
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"strconv"
@@ -20,7 +21,7 @@ type followUps struct {
 
 // planFollowUps validates the story points and resolves the sprint before
 // anything is created, so a bad value fails without leaving a ticket behind.
-func planFollowUps(conn api.JiraConnection, req CreateRequest, fields map[string]any) (followUps, error) {
+func planFollowUps(ctx context.Context, conn api.JiraConnection, req CreateRequest, fields map[string]any) (followUps, error) {
 	if err := checkPoints(req.StoryPoints); err != nil {
 		return followUps{}, err
 	}
@@ -35,7 +36,7 @@ func planFollowUps(conn api.JiraConnection, req CreateRequest, fields map[string
 	if scope == (SprintScope{}) {
 		scope.Project = FieldsProject(fields)
 	}
-	sprint, err := FindSprint(conn, scope, req.Sprint)
+	sprint, err := FindSprint(ctx, conn, scope, req.Sprint)
 	if err != nil {
 		return followUps{}, fmt.Errorf("finding sprint %q: %w", req.Sprint, err)
 	}
@@ -51,15 +52,15 @@ func (p followUps) report(res *CreateResult) {
 
 // apply runs the follow-ups against the newly created res.Key, recording
 // failures on res rather than returning them: the ticket already exists.
-func (p followUps) apply(conn api.JiraConnection, res *CreateResult) {
+func (p followUps) apply(ctx context.Context, conn api.JiraConnection, res *CreateResult) {
 	p.report(res)
 	if p.sprint.ID != 0 {
-		res.SprintErr = sendToSprint(conn, p.sprint.ID, []string{res.Key})
+		res.SprintErr = sendToSprint(ctx, conn, p.sprint.ID, []string{res.Key})
 	}
 	if p.points == nil {
 		return
 	}
-	upd, err := UpdateTicket(conn, UpdateRequest{Key: res.Key, StoryPoints: p.points, PointFields: p.pointFields}, false)
+	upd, err := UpdateTicket(ctx, conn, UpdateRequest{Key: res.Key, StoryPoints: p.points, PointFields: p.pointFields}, false)
 	res.PointsField, res.PointsErr = upd.PointsField, err
 }
 

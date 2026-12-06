@@ -26,7 +26,7 @@ func runBatchCreate(path string, batch ops.BatchOptions) {
 	} else {
 		fmt.Printf("Creating %d ticket(s) from %s...\n", len(tickets), path)
 	}
-	items := ops.CreateTicketsBatch(conn, tickets, batch)
+	items := ops.CreateTicketsBatch(cliContext(), conn, tickets, batch)
 	for _, it := range items {
 		printBatchItem(conn, it, len(items))
 	}

@@ -1,8 +1,10 @@
 package api_test
 
 import (
+	"context"
 	"crypto/tls"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -35,7 +37,7 @@ func TestFetchIssue_ReturnsJSON(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	result, err := api.FetchIssue(conn(srv.URL), "PROJ-1")
+	result, err := api.FetchIssue(t.Context(), conn(srv.URL), "PROJ-1")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -50,7 +52,7 @@ func TestFetchIssue_404(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	_, err := api.FetchIssue(conn(srv.URL), "BAD-1")
+	_, err := api.FetchIssue(t.Context(), conn(srv.URL), "BAD-1")
 	if err == nil {
 		t.Fatal("expected error for 404, got nil")
 	}
@@ -67,7 +69,7 @@ func TestCreateIssue_ReturnsKey(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	result, err := api.CreateIssue(conn(srv.URL), map[string]any{"summary": "New ticket"})
+	result, err := api.CreateIssue(t.Context(), conn(srv.URL), map[string]any{"summary": "New ticket"})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -82,7 +84,7 @@ func TestCreateIssue_400(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	_, err := api.CreateIssue(conn(srv.URL), map[string]any{})
+	_, err := api.CreateIssue(t.Context(), conn(srv.URL), map[string]any{})
 	if err == nil {
 		t.Fatal("expected error for 400, got nil")
 	}
@@ -116,7 +118,7 @@ func TestSearchIssues_ReturnsIssues(t *testing.T) {
 	defer srv.Close()
 
 	q := api.SearchQuery{JQL: "assignee=currentUser()", Fields: []string{"summary", "status"}, MaxResults: 100}
-	result, err := api.SearchIssues(conn(srv.URL), q)
+	result, err := api.SearchIssues(t.Context(), conn(srv.URL), q)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -138,7 +140,7 @@ func TestSearchIssues_400(t *testing.T) {
 	defer srv.Close()
 
 	q := api.SearchQuery{JQL: "INVALID JQL %%%", MaxResults: 50}
-	_, err := api.SearchIssues(conn(srv.URL), q)
+	_, err := api.SearchIssues(t.Context(), conn(srv.URL), q)
 	if err == nil {
 		t.Fatal("expected error for 400, got nil")
 	}
@@ -166,7 +168,7 @@ func TestAddComment_Success(t *testing.T) {
 	defer srv.Close()
 
 	body := map[string]any{"type": "doc", "version": 1, "content": []any{}}
-	err := api.AddComment(conn(srv.URL), "PROJ-1", body)
+	err := api.AddComment(t.Context(), conn(srv.URL), "PROJ-1", body)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -178,14 +180,14 @@ func TestAddComment_404(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	err := api.AddComment(conn(srv.URL), "BAD-1", map[string]any{})
+	err := api.AddComment(t.Context(), conn(srv.URL), "BAD-1", map[string]any{})
 	if err == nil {
 		t.Fatal("expected error for 404, got nil")
 	}
 }
 
 func TestAddComment_InvalidURL(t *testing.T) {
-	err := api.AddComment(api.JiraConnection{BaseURL: "http://\x00invalid"}, "PROJ-1", map[string]any{})
+	err := api.AddComment(t.Context(), api.JiraConnection{BaseURL: "http://\x00invalid"}, "PROJ-1", map[string]any{})
 	if err == nil {
 		t.Fatal("expected error for invalid URL, got nil")
 	}
@@ -195,21 +197,21 @@ func TestFetchIssue_NetworkError(t *testing.T) {
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
 	url := srv.URL
 	srv.Close()
-	_, err := api.FetchIssue(conn(url), "PROJ-1")
+	_, err := api.FetchIssue(t.Context(), conn(url), "PROJ-1")
 	if err == nil {
 		t.Fatal("expected network error, got nil")
 	}
 }
 
 func TestFetchIssue_InvalidURL(t *testing.T) {
-	_, err := api.FetchIssue(api.JiraConnection{BaseURL: "http://\x00invalid"}, "PROJ-1")
+	_, err := api.FetchIssue(t.Context(), api.JiraConnection{BaseURL: "http://\x00invalid"}, "PROJ-1")
 	if err == nil {
 		t.Fatal("expected error for invalid URL, got nil")
 	}
 }
 
 func TestCreateIssue_InvalidURL(t *testing.T) {
-	_, err := api.CreateIssue(api.JiraConnection{BaseURL: "http://\x00invalid"}, map[string]any{"summary": "x"})
+	_, err := api.CreateIssue(t.Context(), api.JiraConnection{BaseURL: "http://\x00invalid"}, map[string]any{"summary": "x"})
 	if err == nil {
 		t.Fatal("expected error for invalid URL, got nil")
 	}
@@ -220,7 +222,7 @@ func TestSearchIssues_NetworkError(t *testing.T) {
 	url := srv.URL
 	srv.Close()
 	q := api.SearchQuery{JQL: "assignee=currentUser()", MaxResults: 10}
-	_, err := api.SearchIssues(conn(url), q)
+	_, err := api.SearchIssues(t.Context(), conn(url), q)
 	if err == nil {
 		t.Fatal("expected network error, got nil")
 	}
@@ -257,7 +259,7 @@ func TestAddAttachment_Success(t *testing.T) {
 		t.Fatalf("writing temp file: %v", err)
 	}
 
-	result, err := api.AddAttachment(conn(srv.URL), "PROJ-1", path)
+	result, err := api.AddAttachment(t.Context(), conn(srv.URL), "PROJ-1", path)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -267,7 +269,7 @@ func TestAddAttachment_Success(t *testing.T) {
 }
 
 func TestAddAttachment_MissingFile(t *testing.T) {
-	_, err := api.AddAttachment(conn("http://unused"), "PROJ-1", "/no/such/file.txt")
+	_, err := api.AddAttachment(t.Context(), conn("http://unused"), "PROJ-1", "/no/such/file.txt")
 	if err == nil {
 		t.Fatal("expected error for missing file, got nil")
 	}
@@ -285,7 +287,7 @@ func TestAddAttachment_404(t *testing.T) {
 		t.Fatalf("writing temp file: %v", err)
 	}
 
-	_, err := api.AddAttachment(conn(srv.URL), "BAD-1", path)
+	_, err := api.AddAttachment(t.Context(), conn(srv.URL), "BAD-1", path)
 	if err == nil {
 		t.Fatal("expected error for 404, got nil")
 	}
@@ -297,7 +299,7 @@ func TestAddAttachment_InvalidURL(t *testing.T) {
 	if err := os.WriteFile(path, []byte("hello"), 0o600); err != nil {
 		t.Fatalf("writing temp file: %v", err)
 	}
-	_, err := api.AddAttachment(api.JiraConnection{BaseURL: "http://\x00invalid"}, "PROJ-1", path)
+	_, err := api.AddAttachment(t.Context(), api.JiraConnection{BaseURL: "http://\x00invalid"}, "PROJ-1", path)
 	if err == nil {
 		t.Fatal("expected error for invalid URL, got nil")
 	}
@@ -320,7 +322,7 @@ func TestFetchMyself_Success(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	result, err := api.FetchMyself(conn(srv.URL))
+	result, err := api.FetchMyself(t.Context(), conn(srv.URL))
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -338,7 +340,7 @@ func TestFetchMyself_401(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	_, err := api.FetchMyself(conn(srv.URL))
+	_, err := api.FetchMyself(t.Context(), conn(srv.URL))
 	if err == nil {
 		t.Fatal("expected error for 401, got nil")
 	}
@@ -348,7 +350,7 @@ func TestFetchMyself_401(t *testing.T) {
 }
 
 func TestFetchMyself_InvalidURL(t *testing.T) {
-	_, err := api.FetchMyself(api.JiraConnection{BaseURL: "http://\x00invalid"})
+	_, err := api.FetchMyself(t.Context(), api.JiraConnection{BaseURL: "http://\x00invalid"})
 	if err == nil {
 		t.Fatal("expected error for invalid URL, got nil")
 	}
@@ -372,7 +374,7 @@ func TestFetchTransitions_ReturnsList(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	transitions, err := api.FetchTransitions(conn(srv.URL), "PROJ-1")
+	transitions, err := api.FetchTransitions(t.Context(), conn(srv.URL), "PROJ-1")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -390,7 +392,7 @@ func TestFetchTransitions_404(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	_, err := api.FetchTransitions(conn(srv.URL), "BAD-1")
+	_, err := api.FetchTransitions(t.Context(), conn(srv.URL), "BAD-1")
 	if err == nil {
 		t.Fatal("expected error for 404, got nil")
 	}
@@ -416,7 +418,7 @@ func TestUpdateIssue_Success(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	err := api.UpdateIssue(conn(srv.URL), "PROJ-1", map[string]any{"summary": "New summary"})
+	err := api.UpdateIssue(t.Context(), conn(srv.URL), "PROJ-1", map[string]any{"summary": "New summary"})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -428,7 +430,7 @@ func TestUpdateIssue_400(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	err := api.UpdateIssue(conn(srv.URL), "PROJ-1", map[string]any{"summary": "x"})
+	err := api.UpdateIssue(t.Context(), conn(srv.URL), "PROJ-1", map[string]any{"summary": "x"})
 	if err == nil {
 		t.Fatal("expected error for 400, got nil")
 	}
@@ -451,7 +453,7 @@ func TestTransitionIssue_Success(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	if err := api.TransitionIssue(conn(srv.URL), "PROJ-1", "21"); err != nil {
+	if err := api.TransitionIssue(t.Context(), conn(srv.URL), "PROJ-1", "21"); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 }
@@ -475,7 +477,7 @@ func TestTransitionIssueWithOptions_FieldsAndComment(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	err := api.TransitionIssueWithOptions(conn(srv.URL), "PROJ-1", "21", api.TransitionOptions{
+	err := api.TransitionIssueWithOptions(t.Context(), conn(srv.URL), "PROJ-1", "21", api.TransitionOptions{
 		Fields:  map[string]any{"resolution": map[string]any{"name": "Fixed"}},
 		Comment: map[string]any{"type": "doc", "version": 1, "content": []any{}},
 	})
@@ -490,8 +492,21 @@ func TestTransitionIssue_400(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	err := api.TransitionIssue(conn(srv.URL), "PROJ-1", "99")
+	err := api.TransitionIssue(t.Context(), conn(srv.URL), "PROJ-1", "99")
 	if err == nil {
 		t.Fatal("expected error for 400, got nil")
+	}
+}
+
+func TestFetchIssue_CancelledContext(t *testing.T) {
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		t.Error("request reached the server after cancel")
+	}))
+	defer srv.Close()
+
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if _, err := api.FetchIssue(ctx, conn(srv.URL), "PROJ-1"); !errors.Is(err, context.Canceled) {
+		t.Fatalf("want context.Canceled, got %v", err)
 	}
 }

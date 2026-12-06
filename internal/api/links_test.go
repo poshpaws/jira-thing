@@ -27,7 +27,7 @@ func TestFetchIssueLinkTypes_ReturnsList(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	types, err := api.FetchIssueLinkTypes(conn(srv.URL))
+	types, err := api.FetchIssueLinkTypes(t.Context(), conn(srv.URL))
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -42,7 +42,7 @@ func TestFetchIssueLinkTypes_500(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	_, err := api.FetchIssueLinkTypes(conn(srv.URL))
+	_, err := api.FetchIssueLinkTypes(t.Context(), conn(srv.URL))
 	if err == nil {
 		t.Fatal("expected error, got nil")
 	}
@@ -73,7 +73,7 @@ func TestLinkIssues_Success(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	err := api.LinkIssues(conn(srv.URL), "PROJ-1", "PROJ-2", "Blocks")
+	err := api.LinkIssues(t.Context(), conn(srv.URL), "PROJ-1", "PROJ-2", "Blocks")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -99,7 +99,7 @@ func TestUnlinkIssues_Success(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	if err := api.UnlinkIssues(conn(srv.URL), "PROJ-1", "PROJ-2"); err != nil {
+	if err := api.UnlinkIssues(t.Context(), conn(srv.URL), "PROJ-1", "PROJ-2"); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 }
@@ -111,7 +111,7 @@ func TestUnlinkIssues_NoLinkFound(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	err := api.UnlinkIssues(conn(srv.URL), "PROJ-1", "PROJ-2")
+	err := api.UnlinkIssues(t.Context(), conn(srv.URL), "PROJ-1", "PROJ-2")
 	if err == nil {
 		t.Fatal("expected error when no link exists, got nil")
 	}
@@ -134,7 +134,7 @@ func TestAddRemoteLink_Success(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	err := api.AddRemoteLink(conn(srv.URL), "PROJ-1", "https://example.com", "Example")
+	err := api.AddRemoteLink(t.Context(), conn(srv.URL), "PROJ-1", "https://example.com", "Example")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -146,7 +146,7 @@ func TestAddRemoteLink_400(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	err := api.AddRemoteLink(conn(srv.URL), "PROJ-1", "not-a-url", "Example")
+	err := api.AddRemoteLink(t.Context(), conn(srv.URL), "PROJ-1", "not-a-url", "Example")
 	if err == nil {
 		t.Fatal("expected error, got nil")
 	}
@@ -158,7 +158,7 @@ func TestLinkIssues_400(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	err := api.LinkIssues(conn(srv.URL), "PROJ-1", "PROJ-2", "BadType")
+	err := api.LinkIssues(t.Context(), conn(srv.URL), "PROJ-1", "PROJ-2", "BadType")
 	if err == nil {
 		t.Fatal("expected error for 400, got nil")
 	}

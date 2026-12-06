@@ -75,7 +75,7 @@ func searchFilter(req mcp.CallToolRequest) ops.ListFilter {
 }
 
 func handleSearchTickets(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		limit := int(req.GetFloat("max_results", searchDefaultLimit))
 		if limit < 1 || limit > searchMaxLimit {
 			limit = searchDefaultLimit
@@ -85,7 +85,7 @@ func handleSearchTickets(conn api.JiraConnection) server.ToolHandlerFunc {
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
 		}
-		res, err := ops.ListTickets(conn, ops.ListRequest{Filter: searchFilter(req), Columns: cols, Limit: limit})
+		res, err := ops.ListTickets(ctx, conn, ops.ListRequest{Filter: searchFilter(req), Columns: cols, Limit: limit})
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
 		}

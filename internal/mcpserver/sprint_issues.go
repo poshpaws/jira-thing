@@ -43,12 +43,12 @@ func listSprintIssuesTool() mcp.Tool {
 }
 
 func handleListSprintIssues(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		scope, err := sprintScope(req)
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
 		}
-		got, err := ops.ListSprintIssues(conn, scope, sprintSelector(req, ops.SprintCurrent), req.GetString("jql", ""))
+		got, err := ops.ListSprintIssues(ctx, conn, scope, sprintSelector(req, ops.SprintCurrent), req.GetString("jql", ""))
 		if err != nil {
 			return mcp.NewToolResultError(sprintErrorText(err)), nil
 		}
@@ -85,7 +85,7 @@ func addToSprintTool() mcp.Tool {
 }
 
 func handleAddToSprint(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		keysStr, err := req.RequireString("ticket_keys")
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
@@ -95,7 +95,7 @@ func handleAddToSprint(conn api.JiraConnection) server.ToolHandlerFunc {
 			return mcp.NewToolResultError(err.Error()), nil
 		}
 		addReq := ops.AddToSprintRequest{Scope: scope, Sprint: sprintSelector(req, ""), Keys: template.SplitLabels(keysStr)}
-		res, err := ops.AddToSprint(conn, addReq, req.GetBool("dry_run", false))
+		res, err := ops.AddToSprint(ctx, conn, addReq, req.GetBool("dry_run", false))
 		if err != nil {
 			return mcp.NewToolResultError(sprintErrorText(err)), nil
 		}

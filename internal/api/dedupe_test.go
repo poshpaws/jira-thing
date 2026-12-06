@@ -49,7 +49,7 @@ func TestFindOpenIssueBySummary_Matching(t *testing.T) {
 			srv := searchServer(t, &jql, tc.found...)
 			defer srv.Close()
 
-			got, err := api.FindOpenIssueBySummary(conn(srv.URL), "PROJ", "Fix login")
+			got, err := api.FindOpenIssueBySummary(t.Context(), conn(srv.URL), "PROJ", "Fix login")
 			if err != nil {
 				t.Fatalf("unexpected error: %v", err)
 			}
@@ -65,7 +65,7 @@ func TestFindOpenIssueBySummary_JQLScopesAndEscapes(t *testing.T) {
 	srv := searchServer(t, &jql)
 	defer srv.Close()
 
-	if _, err := api.FindOpenIssueBySummary(conn(srv.URL), "PROJ", `Say "hi" \ now`); err != nil {
+	if _, err := api.FindOpenIssueBySummary(t.Context(), conn(srv.URL), "PROJ", `Say "hi" \ now`); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	for _, want := range []string{
@@ -85,7 +85,7 @@ func TestFindOpenIssueBySummary_SearchFailureIsError(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	if _, err := api.FindOpenIssueBySummary(conn(srv.URL), "PROJ", "S"); err == nil {
+	if _, err := api.FindOpenIssueBySummary(t.Context(), conn(srv.URL), "PROJ", "S"); err == nil {
 		t.Error("expected error when the search fails")
 	}
 }
@@ -99,7 +99,7 @@ func TestFindOpenIssueBySummary_TruncatedResultsAreError(t *testing.T) {
 	srv := searchServer(t, &jql, near...)
 	defer srv.Close()
 
-	if _, err := api.FindOpenIssueBySummary(conn(srv.URL), "PROJ", "Fix login"); err == nil {
+	if _, err := api.FindOpenIssueBySummary(t.Context(), conn(srv.URL), "PROJ", "Fix login"); err == nil {
 		t.Error("expected error when a full page leaves the check inconclusive")
 	}
 }

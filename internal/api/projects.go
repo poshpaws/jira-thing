@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"fmt"
 	"net/url"
 	"regexp"
@@ -34,8 +35,8 @@ type Project struct {
 }
 
 // FetchProjects returns every project the authenticated user can access.
-func FetchProjects(conn JiraConnection) ([]Project, error) {
-	return fetchAllPages[Project](conn, conn.BaseURL+ProjectSearchEndpoint, url.Values{})
+func FetchProjects(ctx context.Context, conn JiraConnection) ([]Project, error) {
+	return fetchAllPages[Project](ctx, conn, conn.BaseURL+ProjectSearchEndpoint, url.Values{})
 }
 
 // ProjectVersion describes a release/version on a project, as returned by
@@ -52,10 +53,10 @@ type ProjectVersion struct {
 }
 
 // FetchProjectVersions returns every release/version configured on a project.
-func FetchProjectVersions(conn JiraConnection, projectKey string) ([]ProjectVersion, error) {
+func FetchProjectVersions(ctx context.Context, conn JiraConnection, projectKey string) ([]ProjectVersion, error) {
 	if err := ValidateProjectKey(projectKey); err != nil {
 		return nil, err
 	}
 	endpoint := conn.BaseURL + ProjectEndpoint + "/" + projectKey + "/version"
-	return fetchAllPages[ProjectVersion](conn, endpoint, url.Values{"orderBy": {"-releaseDate"}})
+	return fetchAllPages[ProjectVersion](ctx, conn, endpoint, url.Values{"orderBy": {"-releaseDate"}})
 }

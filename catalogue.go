@@ -64,7 +64,7 @@ func runBoardList(args []string) {
 	if err := fs.Parse(args); err != nil || fs.NArg() > 0 {
 		fatal(boardListUsage)
 	}
-	boards, err := ops.ListBoards(mustConnect(), *project)
+	boards, err := ops.ListBoards(cliContext(), mustConnect(), *project)
 	if err != nil {
 		fatal("%s", termsafe.Clean(err.Error()))
 		return
@@ -83,7 +83,7 @@ func runProjectList(args []string) {
 	if err := fs.Parse(args); err != nil || fs.NArg() > 0 {
 		fatal(projectListUsage)
 	}
-	projects, err := ops.ListProjects(mustConnect())
+	projects, err := ops.ListProjects(cliContext(), mustConnect())
 	if err != nil {
 		fatal("%s", termsafe.Clean(err.Error()))
 		return
@@ -110,7 +110,7 @@ func runReleaseList(args []string) {
 		fatal("loading config: %v", err)
 	}
 	filter := ops.ReleaseFilter{Project: ops.ProjectOrConfig(cfg, *project), IncludeArchived: *all, UnreleasedOnly: *unreleased}
-	versions, err := ops.ListReleases(mustConnect(), filter)
+	versions, err := ops.ListReleases(cliContext(), mustConnect(), filter)
 	if err != nil {
 		fatal("%s", termsafe.Clean(err.Error()))
 		return

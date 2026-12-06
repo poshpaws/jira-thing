@@ -32,16 +32,16 @@ func confluenceBrowseTool() mcp.Tool {
 }
 
 func handleConfluenceBrowse(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		pageID, err := req.RequireString("page_id")
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
 		}
-		parent, err := api.FetchConfluencePageByID(conn, pageID)
+		parent, err := api.FetchConfluencePageByID(ctx, conn, pageID)
 		if err != nil {
 			return mcp.NewToolResultError(fmt.Sprintf("fetching page: %v", err)), nil
 		}
-		children, err := api.ListChildPagesSummary(conn, pageID)
+		children, err := api.ListChildPagesSummary(ctx, conn, pageID)
 		if err != nil {
 			return mcp.NewToolResultError(fmt.Sprintf("listing children: %v", err)), nil
 		}
@@ -67,13 +67,13 @@ func confluenceGetPageTool() mcp.Tool {
 }
 
 func handleConfluenceGetPage(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		pageID := req.GetString("page_id", "")
 		space := req.GetString("space", "")
 		title := req.GetString("title", "")
 
 		if pageID != "" {
-			page, err := api.FetchConfluencePageByID(conn, pageID)
+			page, err := api.FetchConfluencePageByID(ctx, conn, pageID)
 			if err != nil {
 				return mcp.NewToolResultError(fmt.Sprintf("fetching page: %v", err)), nil
 			}
@@ -84,7 +84,7 @@ func handleConfluenceGetPage(conn api.JiraConnection) server.ToolHandlerFunc {
 			return mcp.NewToolResultError("provide either page_id, or both space and title"), nil
 		}
 
-		page, err := api.FetchConfluencePage(conn, space, title)
+		page, err := api.FetchConfluencePage(ctx, conn, space, title)
 		if err != nil {
 			return mcp.NewToolResultError(fmt.Sprintf("fetching page: %v", err)), nil
 		}
@@ -117,7 +117,7 @@ func confluenceCreatePageTool() mcp.Tool {
 }
 
 func handleConfluenceCreatePage(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		args, err := requireStrings(req, "space", "parent_id", "title", "content")
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
@@ -126,14 +126,14 @@ func handleConfluenceCreatePage(conn api.JiraConnection) server.ToolHandlerFunc 
 		storage := markdownToStorageBody(args[3])
 
 		// Page already exists under this parent: update instead of create.
-		if child, ok := findChildPage(conn, parentID, title); ok {
-			if err := api.UpdateConfluencePage(conn, child.ID, child.Version, title, storage); err != nil {
+		if child, ok := findChildPage(ctx, conn, parentID, title); ok {
+			if err := api.UpdateConfluencePage(ctx, conn, child.ID, child.Version, title, storage); err != nil {
 				return mcp.NewToolResultError(fmt.Sprintf("updating existing page: %v", err)), nil
 			}
 			return mcp.NewToolResultText(fmt.Sprintf("Updated existing page: %s (ID: %s, version: %d → %d)", title, child.ID, child.Version, child.Version+1)), nil
 		}
 
-		page, err := api.CreateConfluencePage(conn, space, title, parentID, storage)
+		page, err := api.CreateConfluencePage(ctx, conn, space, title, parentID, storage)
 		if err != nil {
 			return mcp.NewToolResultError(fmt.Sprintf("creating page: %v", err)), nil
 		}
@@ -143,8 +143,8 @@ func handleConfluenceCreatePage(conn api.JiraConnection) server.ToolHandlerFunc 
 
 // findChildPage returns the child of parentID titled title, if any. A failed
 // listing is treated as "not found" so the caller falls back to creating.
-func findChildPage(conn api.JiraConnection, parentID, title string) (api.ConfluencePage, bool) {
-	children, err := api.ListChildPagesSummary(conn, parentID)
+func findChildPage(ctx context.Context, conn api.JiraConnection, parentID, title string) (api.ConfluencePage, bool) {
+	children, err := api.ListChildPagesSummary(ctx, conn, parentID)
 	if err != nil {
 		return api.ConfluencePage{}, false
 	}
@@ -187,7 +187,7 @@ func confluenceUpdatePageTool() mcp.Tool {
 }
 
 func handleConfluenceUpdatePage(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		pageID, err := req.RequireString("page_id")
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
@@ -197,13 +197,13 @@ func handleConfluenceUpdatePage(conn api.JiraConnection) server.ToolHandlerFunc 
 			return mcp.NewToolResultError(err.Error()), nil
 		}
 
-		page, err := api.FetchConfluencePageByID(conn, pageID)
+		page, err := api.FetchConfluencePageByID(ctx, conn, pageID)
 		if err != nil {
 			return mcp.NewToolResultError(fmt.Sprintf("fetching page: %v", err)), nil
 		}
 
 		storage := markdownToStorageBody(content)
-		if err := api.UpdateConfluencePage(conn, page.ID, page.Version, page.Title, storage); err != nil {
+		if err := api.UpdateConfluencePage(ctx, conn, page.ID, page.Version, page.Title, storage); err != nil {
 			return mcp.NewToolResultError(fmt.Sprintf("updating page: %v", err)), nil
 		}
 		return mcp.NewToolResultText(fmt.Sprintf("Updated page: %s (ID: %s, version: %d → %d)", page.Title, page.ID, page.Version, page.Version+1)), nil

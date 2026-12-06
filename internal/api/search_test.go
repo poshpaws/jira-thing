@@ -51,7 +51,7 @@ func TestSearchAll(t *testing.T) {
 			var bodies []map[string]any
 			srv := pagedSearch(t, tt.total, &bodies)
 			defer srv.Close()
-			res, err := api.SearchAll(conn(srv.URL), api.SearchQuery{JQL: "project = P"}, tt.limit)
+			res, err := api.SearchAll(t.Context(), conn(srv.URL), api.SearchQuery{JQL: "project = P"}, tt.limit)
 			if err != nil || len(res.Issues) != tt.wantIssues || len(bodies) != tt.wantPages {
 				t.Fatalf("issues=%d pages=%d err=%v", len(res.Issues), len(bodies), err)
 			}

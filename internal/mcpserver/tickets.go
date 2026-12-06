@@ -44,12 +44,12 @@ func describeTicketTool() mcp.Tool {
 }
 
 func handleDescribeTicket(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		key, err := req.RequireString("ticket_key")
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
 		}
-		res, err := ops.DescribeTicket(conn, key, int(req.GetFloat("comments", ops.DefaultDescribeComments)))
+		res, err := ops.DescribeTicket(ctx, conn, key, int(req.GetFloat("comments", ops.DefaultDescribeComments)))
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
 		}
@@ -73,13 +73,13 @@ func myTasksTool() mcp.Tool {
 }
 
 func handleMyTasks(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		staleOnly := req.GetBool("stale_only", false)
 		jql := `assignee = currentUser() AND resolution = Unresolved ORDER BY updated DESC`
 		if staleOnly {
 			jql = `assignee = currentUser() AND resolution = Unresolved AND updated <= -3d ORDER BY updated ASC`
 		}
-		result, err := api.SearchIssues(conn, api.SearchQuery{
+		result, err := api.SearchIssues(ctx, conn, api.SearchQuery{
 			JQL:        jql,
 			Fields:     []string{"summary", "status", "priority", "updated"},
 			MaxResults: 50,
@@ -107,12 +107,12 @@ func lastCommentTool() mcp.Tool {
 }
 
 func handleLastComment(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		key, err := req.RequireString("ticket_key")
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
 		}
-		comment, err := api.FetchLastComment(conn, key)
+		comment, err := api.FetchLastComment(ctx, conn, key)
 		if err != nil {
 			return mcp.NewToolResultError(fmt.Sprintf("fetching comment: %v", err)), nil
 		}
@@ -137,7 +137,7 @@ func addCommentTool() mcp.Tool {
 }
 
 func handleAddComment(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		key, err := req.RequireString("ticket_key")
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
@@ -150,7 +150,7 @@ func handleAddComment(conn api.JiraConnection) server.ToolHandlerFunc {
 			return mcp.NewToolResultError("comment is empty"), nil
 		}
 		adf := adf.FromMarkdown(comment)
-		if err := api.AddComment(conn, key, adf); err != nil {
+		if err := api.AddComment(ctx, conn, key, adf); err != nil {
 			return mcp.NewToolResultError(fmt.Sprintf("adding comment: %v", err)), nil
 		}
 		return mcp.NewToolResultText(fmt.Sprintf("Comment added to %s", key)), nil
@@ -204,13 +204,13 @@ func createTicketTool() mcp.Tool {
 }
 
 func handleCreateTicket(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		createReq, err := createRequest(req)
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
 		}
 		opts := ops.CreateOptions{Dedupe: ops.NewDedupeGuard(conn, req.GetBool("dedupe_by_summary", false))}
-		res, err := ops.CreateTicket(conn, createReq, opts)
+		res, err := ops.CreateTicket(ctx, conn, createReq, opts)
 		if err != nil {
 			return mcp.NewToolResultError("creating ticket: " + termsafe.Clean(err.Error())), nil
 		}
@@ -282,12 +282,12 @@ func listTransitionsTool() mcp.Tool {
 }
 
 func handleListTransitions(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		key, err := req.RequireString("ticket_key")
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
 		}
-		transitions, err := ops.ListTransitions(conn, key)
+		transitions, err := ops.ListTransitions(ctx, conn, key)
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
 		}
@@ -325,7 +325,7 @@ func transitionTicketTool() mcp.Tool {
 }
 
 func handleTransitionTicket(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		key, err := req.RequireString("ticket_key")
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
@@ -334,7 +334,7 @@ func handleTransitionTicket(conn api.JiraConnection) server.ToolHandlerFunc {
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
 		}
-		res, err := ops.TransitionTicket(conn, ops.TransitionRequest{
+		res, err := ops.TransitionTicket(ctx, conn, ops.TransitionRequest{
 			Key:        key,
 			State:      targetStatus,
 			Comment:    req.GetString("comment", ""),

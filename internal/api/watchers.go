@@ -2,6 +2,7 @@ package api
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/url"
@@ -23,12 +24,12 @@ func watchersEndpoint(conn JiraConnection, issueKey string) (string, error) {
 }
 
 // FetchWatchers returns who is watching an issue.
-func FetchWatchers(conn JiraConnection, issueKey string) (Watchers, error) {
+func FetchWatchers(ctx context.Context, conn JiraConnection, issueKey string) (Watchers, error) {
 	endpoint, err := watchersEndpoint(conn, issueKey)
 	if err != nil {
 		return Watchers{}, err
 	}
-	req, err := newAuthRequest(conn, Request{Method: http.MethodGet, Endpoint: endpoint})
+	req, err := newAuthRequest(ctx, conn, Request{Method: http.MethodGet, Endpoint: endpoint})
 	if err != nil {
 		return Watchers{}, err
 	}
@@ -38,7 +39,7 @@ func FetchWatchers(conn JiraConnection, issueKey string) (Watchers, error) {
 
 // AddWatcher makes accountID watch an issue. Jira's body is the bare account
 // ID as a JSON string.
-func AddWatcher(conn JiraConnection, issueKey, accountID string) error {
+func AddWatcher(ctx context.Context, conn JiraConnection, issueKey, accountID string) error {
 	endpoint, err := watchersEndpoint(conn, issueKey)
 	if err != nil {
 		return err
@@ -47,7 +48,7 @@ func AddWatcher(conn JiraConnection, issueKey, accountID string) error {
 	if err != nil {
 		return err
 	}
-	req, err := newAuthRequest(conn, Request{Method: http.MethodPost, Endpoint: endpoint, Body: bytes.NewReader(body)})
+	req, err := newAuthRequest(ctx, conn, Request{Method: http.MethodPost, Endpoint: endpoint, Body: bytes.NewReader(body)})
 	if err != nil {
 		return err
 	}
@@ -56,13 +57,13 @@ func AddWatcher(conn JiraConnection, issueKey, accountID string) error {
 }
 
 // RemoveWatcher stops accountID watching an issue.
-func RemoveWatcher(conn JiraConnection, issueKey, accountID string) error {
+func RemoveWatcher(ctx context.Context, conn JiraConnection, issueKey, accountID string) error {
 	endpoint, err := watchersEndpoint(conn, issueKey)
 	if err != nil {
 		return err
 	}
 	endpoint += "?" + url.Values{"accountId": {accountID}}.Encode()
-	req, err := newAuthRequest(conn, Request{Method: http.MethodDelete, Endpoint: endpoint})
+	req, err := newAuthRequest(ctx, conn, Request{Method: http.MethodDelete, Endpoint: endpoint})
 	if err != nil {
 		return err
 	}

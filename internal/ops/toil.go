@@ -1,6 +1,7 @@
 package ops
 
 import (
+	"context"
 	"errors"
 	"fmt"
 
@@ -56,11 +57,11 @@ func ToilJQL(cfg config.Config, extra string) string {
 }
 
 // ListToilTickets returns the configured team's toil tickets matching extra JQL.
-func ListToilTickets(conn api.JiraConnection, cfg config.Config, extra string) ([]map[string]any, error) {
+func ListToilTickets(ctx context.Context, conn api.JiraConnection, cfg config.Config, extra string) ([]map[string]any, error) {
 	if err := ValidateToilConfig(cfg); err != nil {
 		return nil, err
 	}
-	result, err := api.SearchIssues(conn, api.SearchQuery{JQL: ToilJQL(cfg, extra), Fields: toilFields, MaxResults: toilMaxResults})
+	result, err := api.SearchIssues(ctx, conn, api.SearchQuery{JQL: ToilJQL(cfg, extra), Fields: toilFields, MaxResults: toilMaxResults})
 	if err != nil {
 		return nil, fmt.Errorf("fetching toil tickets: %w", err)
 	}
@@ -68,8 +69,8 @@ func ListToilTickets(conn api.JiraConnection, cfg config.Config, extra string) (
 }
 
 // OpenToilTickets returns the unresolved toil tickets, most recently updated first.
-func OpenToilTickets(conn api.JiraConnection, cfg config.Config) ([]map[string]any, error) {
-	return ListToilTickets(conn, cfg, "resolution = Unresolved ORDER BY updated DESC")
+func OpenToilTickets(ctx context.Context, conn api.JiraConnection, cfg config.Config) ([]map[string]any, error) {
+	return ListToilTickets(ctx, conn, cfg, "resolution = Unresolved ORDER BY updated DESC")
 }
 
 // FilterIssues returns the issues whose keys are in keys, or all of them when keys is empty.
@@ -106,15 +107,15 @@ type ToilSyncResult struct {
 // SyncToilPages writes a Confluence child page per issue under the configured
 // hanger page, keeping each page's notes, then rewrites the hanger's index.
 // Child pages that aren't ticket pages are kept in the index as manual pages.
-func SyncToilPages(conn api.JiraConnection, cfg config.Config, issues []map[string]any) (ToilSyncResult, error) {
+func SyncToilPages(ctx context.Context, conn api.JiraConnection, cfg config.Config, issues []map[string]any) (ToilSyncResult, error) {
 	if cfg.ConfluenceSpace == "" || cfg.TicketHanger == "" {
 		return ToilSyncResult{}, ErrToilConfluenceCfg
 	}
-	hanger, err := api.FetchConfluencePage(conn, cfg.ConfluenceSpace, cfg.TicketHanger)
+	hanger, err := api.FetchConfluencePage(ctx, conn, cfg.ConfluenceSpace, cfg.TicketHanger)
 	if err != nil {
 		return ToilSyncResult{}, err
 	}
-	children, err := api.ListChildPages(conn, hanger.ID)
+	children, err := api.ListChildPages(ctx, conn, hanger.ID)
 	if err != nil {
 		return ToilSyncResult{}, fmt.Errorf("listing child pages: %w", err)
 	}
@@ -124,32 +125,32 @@ func SyncToilPages(conn api.JiraConnection, cfg config.Config, issues []map[stri
 		byTitle[c.Title] = c
 	}
 	for _, issue := range issues {
-		page, err := syncTicketPage(conn, cfg.ConfluenceSpace, hanger.ID, issue, byTitle)
+		page, err := syncTicketPage(ctx, conn, cfg.ConfluenceSpace, hanger.ID, issue, byTitle)
 		if err != nil {
 			return res, err
 		}
 		res.Pages = append(res.Pages, page)
 	}
 	index := renderHangerPage(issues, manualPages(children, res.Pages))
-	if err := api.UpdateConfluencePage(conn, hanger.ID, hanger.Version, hanger.Title, index); err != nil {
+	if err := api.UpdateConfluencePage(ctx, conn, hanger.ID, hanger.Version, hanger.Title, index); err != nil {
 		return res, fmt.Errorf("updating hanger page: %w", err)
 	}
 	return res, nil
 }
 
 // syncTicketPage creates or updates the child page for one issue.
-func syncTicketPage(conn api.JiraConnection, space, parentID string, issue map[string]any,
+func syncTicketPage(ctx context.Context, conn api.JiraConnection, space, parentID string, issue map[string]any,
 	existing map[string]api.ConfluencePageWithBody,
 ) (PageSync, error) {
 	key := str(issue, "key")
 	body := renderTicketPage(issue, extractNotes(existing[key].Body))
 	if child, ok := existing[key]; ok {
-		if err := api.UpdateConfluencePage(conn, child.ID, child.Version, key, body); err != nil {
+		if err := api.UpdateConfluencePage(ctx, conn, child.ID, child.Version, key, body); err != nil {
 			return PageSync{}, fmt.Errorf("updating page %s: %w", key, err)
 		}
 		return PageSync{Key: key, Action: PageUpdated}, nil
 	}
-	if _, err := api.CreateConfluencePage(conn, space, key, parentID, body); err != nil {
+	if _, err := api.CreateConfluencePage(ctx, conn, space, key, parentID, body); err != nil {
 		return PageSync{}, fmt.Errorf("creating page %s: %w", key, err)
 	}
 	return PageSync{Key: key, Action: PageCreated}, nil

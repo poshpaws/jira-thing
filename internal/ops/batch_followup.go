@@ -1,6 +1,7 @@
 package ops
 
 import (
+	"context"
 	"maps"
 	"math"
 	"strconv"
@@ -18,12 +19,12 @@ const (
 
 // createBatchEntry creates one batch entry, reporting a failed follow-up
 // (parent link, sprint, points) as its error.
-func createBatchEntry(conn api.JiraConnection, entry map[string]any, batch BatchOptions, opts CreateOptions) (CreateResult, error) {
+func createBatchEntry(ctx context.Context, conn api.JiraConnection, entry map[string]any, batch BatchOptions, opts CreateOptions) (CreateResult, error) {
 	req, err := batchEntryRequest(entry, batch)
 	if err != nil {
 		return CreateResult{}, err
 	}
-	res, err := CreateTicket(conn, req, opts)
+	res, err := CreateTicket(ctx, conn, req, opts)
 	if err != nil {
 		return res, err
 	}

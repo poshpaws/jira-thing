@@ -174,7 +174,7 @@ func menuSearch(conn api.JiraConnection) {
 
 // fetchTicketsByJQL runs a JQL search and converts the results to tui.Ticket rows.
 func fetchTicketsByJQL(conn api.JiraConnection, jql string) ([]tui.Ticket, error) {
-	result, err := api.SearchIssues(conn, api.SearchQuery{
+	result, err := api.SearchIssues(cliContext(), conn, api.SearchQuery{
 		JQL:        jql,
 		Fields:     []string{"summary", "status", "priority", "updated"},
 		MaxResults: 100,
@@ -200,7 +200,7 @@ func browseWithQuickActions(conn api.JiraConnection, tickets []tui.Ticket, fetch
 // menuTransitionTicket runs the same transition flow as the `state` command,
 // inline for a ticket key already known (e.g. from a quick action).
 func menuTransitionTicket(conn api.JiraConnection, key string) {
-	transitions, err := ops.ListTransitions(conn, key)
+	transitions, err := ops.ListTransitions(cliContext(), conn, key)
 	if err != nil {
 		printMenuErr("%v", err)
 		return
@@ -219,7 +219,7 @@ func menuTransitionTicket(conn api.JiraConnection, key string) {
 		return
 	}
 	move := ops.TransitionRequest{Key: key, Transition: api.Transition{ID: picked.ID, Name: picked.Name}}
-	if _, err := ops.TransitionTicket(conn, move, false); err != nil {
+	if _, err := ops.TransitionTicket(cliContext(), conn, move, false); err != nil {
 		printMenuErr("%v", err)
 		return
 	}
@@ -232,7 +232,7 @@ func menuDescribe(conn api.JiraConnection) {
 		fmt.Println("Cancelled.")
 		return
 	}
-	res, err := ops.DescribeTicket(conn, key, menuDescribeComments)
+	res, err := ops.DescribeTicket(cliContext(), conn, key, menuDescribeComments)
 	if err != nil {
 		printMenuErr("%s", termsafe.Clean(err.Error()))
 		return
@@ -263,7 +263,7 @@ func menuUpdateFields(conn api.JiraConnection) {
 		fmt.Println("Nothing to update.")
 		return
 	}
-	if err := api.UpdateIssue(conn, key, fields); err != nil {
+	if err := api.UpdateIssue(cliContext(), conn, key, fields); err != nil {
 		printMenuErr("updating %s: %v", key, err)
 		return
 	}
@@ -281,7 +281,7 @@ func menuAddComment(conn api.JiraConnection) {
 		printMenuErr("comment is empty")
 		return
 	}
-	if err := api.AddComment(conn, key, buildDescription(comment)); err != nil {
+	if err := api.AddComment(cliContext(), conn, key, buildDescription(comment)); err != nil {
 		printMenuErr("adding comment to %s: %v", key, err)
 		return
 	}
@@ -295,7 +295,7 @@ func menuAttach(conn api.JiraConnection) {
 		return
 	}
 	path := promptLine("File path: ")
-	if _, err := api.AddAttachment(conn, key, path); err != nil {
+	if _, err := api.AddAttachment(cliContext(), conn, key, path); err != nil {
 		printMenuErr("attaching %s to %s: %v", path, key, err)
 		return
 	}
@@ -315,14 +315,14 @@ func menuCreateSubtask(conn api.JiraConnection) {
 	}
 	description := promptLine("Description (blank to skip): ")
 
-	issue, err := api.FetchIssue(conn, parentKey)
+	issue, err := api.FetchIssue(cliContext(), conn, parentKey)
 	if err != nil {
 		printMenuErr("fetching %s: %v", parentKey, err)
 		return
 	}
 	parentFields, _ := issue["fields"].(map[string]any)
 	fields := buildSubtaskFields(parentKey, inheritedFields(parentFields), parsedTask{Summary: summary, Description: description})
-	result, err := api.CreateIssue(conn, fields)
+	result, err := api.CreateIssue(cliContext(), conn, fields)
 	if err != nil {
 		printMenuErr("creating subtask: %v", err)
 		return
@@ -331,7 +331,7 @@ func menuCreateSubtask(conn api.JiraConnection) {
 }
 
 func menuLinkTickets(conn api.JiraConnection) {
-	types, err := api.FetchIssueLinkTypes(conn)
+	types, err := api.FetchIssueLinkTypes(cliContext(), conn)
 	if err != nil {
 		printMenuErr("fetching link types: %v", err)
 		return
@@ -351,7 +351,7 @@ func menuLinkTickets(conn api.JiraConnection) {
 		return
 	}
 	linkType := promptLine("Link type: ")
-	if err := api.LinkIssues(conn, outward, inward, linkType); err != nil {
+	if err := api.LinkIssues(cliContext(), conn, outward, inward, linkType); err != nil {
 		printMenuErr("linking: %v", err)
 		return
 	}
@@ -369,7 +369,7 @@ func menuUnlinkTickets(conn api.JiraConnection) {
 		fmt.Println("Cancelled.")
 		return
 	}
-	if err := api.UnlinkIssues(conn, key, other); err != nil {
+	if err := api.UnlinkIssues(cliContext(), conn, key, other); err != nil {
 		printMenuErr("unlinking: %v", err)
 		return
 	}
@@ -386,7 +386,7 @@ func menuListEpics(conn api.JiraConnection) {
 		}
 		projectKey = cfg.Project
 	}
-	result, err := api.FetchEpics(conn, projectKey)
+	result, err := api.FetchEpics(cliContext(), conn, projectKey)
 	if err != nil {
 		printMenuErr("listing epics: %v", err)
 		return
@@ -404,7 +404,7 @@ func menuDescribeEpic(conn api.JiraConnection) {
 		fmt.Println("Cancelled.")
 		return
 	}
-	result, err := api.ListEpicIssues(conn, epicKey)
+	result, err := api.ListEpicIssues(cliContext(), conn, epicKey)
 	if err != nil {
 		printMenuErr("listing epic issues: %v", err)
 		return
@@ -424,8 +424,8 @@ func menuCreateEpic(conn api.JiraConnection) {
 		printMenuErr("project, name, and summary are all required")
 		return
 	}
-	fields := api.BuildEpicFields(conn, project, name, summary)
-	result, err := api.CreateIssue(conn, fields)
+	fields := api.BuildEpicFields(cliContext(), conn, project, name, summary)
+	result, err := api.CreateIssue(cliContext(), conn, fields)
 	if err != nil {
 		printMenuErr("creating epic: %v", err)
 		return
@@ -444,7 +444,7 @@ func menuAddToEpic(conn api.JiraConnection) {
 		printMenuErr("at least one ticket key is required")
 		return
 	}
-	if err := api.AddIssuesToEpic(conn, epicKey, keys); err != nil {
+	if err := api.AddIssuesToEpic(cliContext(), conn, epicKey, keys); err != nil {
 		printMenuErr("%v", err)
 		return
 	}
@@ -457,7 +457,7 @@ func menuRemoveFromEpic(conn api.JiraConnection) {
 		printMenuErr("at least one ticket key is required")
 		return
 	}
-	if err := api.RemoveIssuesFromEpic(conn, keys); err != nil {
+	if err := api.RemoveIssuesFromEpic(cliContext(), conn, keys); err != nil {
 		printMenuErr("%v", err)
 		return
 	}
@@ -478,7 +478,7 @@ func menuOpen(conn api.JiraConnection) {
 }
 
 func menuWhoami(conn api.JiraConnection) {
-	me, err := ops.WhoAmI(conn)
+	me, err := ops.WhoAmI(cliContext(), conn)
 	if err != nil {
 		printMenuErr("%v", err)
 		return

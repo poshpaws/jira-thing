@@ -1,6 +1,7 @@
 package ops
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"regexp"
@@ -35,7 +36,7 @@ type WorklogResult struct {
 
 // LogWork records time spent against a ticket. With dryRun it checks the
 // duration and returns the body it would send, without sending it.
-func LogWork(conn api.JiraConnection, req WorklogRequest, dryRun bool) (WorklogResult, error) {
+func LogWork(ctx context.Context, conn api.JiraConnection, req WorklogRequest, dryRun bool) (WorklogResult, error) {
 	if req.TimeSpent == "" {
 		return WorklogResult{}, ErrTimeSpentRequired
 	}
@@ -54,7 +55,7 @@ func LogWork(conn api.JiraConnection, req WorklogRequest, dryRun bool) (WorklogR
 		res.Status = StatusDryRun
 		return res, nil
 	}
-	if err := api.AddWorklog(conn, req.Key, req.TimeSpent, comment); err != nil {
+	if err := api.AddWorklog(ctx, conn, req.Key, req.TimeSpent, comment); err != nil {
 		return WorklogResult{}, fmt.Errorf("logging work on %s: %w", req.Key, err)
 	}
 	return res, nil

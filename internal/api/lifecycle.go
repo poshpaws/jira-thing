@@ -2,13 +2,14 @@ package api
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"net/http"
 )
 
 // DeleteIssue permanently deletes an issue. When cascade is true, subtasks are
 // deleted along with it; otherwise Jira rejects the delete if subtasks exist.
-func DeleteIssue(conn JiraConnection, issueKey string, cascade bool) error {
+func DeleteIssue(ctx context.Context, conn JiraConnection, issueKey string, cascade bool) error {
 	if err := ValidateIssueKey(issueKey); err != nil {
 		return err
 	}
@@ -16,7 +17,7 @@ func DeleteIssue(conn JiraConnection, issueKey string, cascade bool) error {
 	if cascade {
 		endpoint = conn.BaseURL + IssueEndpoint + "/" + issueKey + "?deleteSubtasks=true"
 	}
-	req, err := newAuthRequest(conn, Request{
+	req, err := newAuthRequest(ctx, conn, Request{
 		Method:   http.MethodDelete,
 		Endpoint: endpoint,
 	})
@@ -29,7 +30,7 @@ func DeleteIssue(conn JiraConnection, issueKey string, cascade bool) error {
 // AddWorklog logs time spent against an issue. timeSpent uses Jira's duration
 // format (e.g. "2d 3h 30m"). comment is an optional ADF document body; pass nil
 // to log time without a comment.
-func AddWorklog(conn JiraConnection, issueKey, timeSpent string, comment map[string]any) error {
+func AddWorklog(ctx context.Context, conn JiraConnection, issueKey, timeSpent string, comment map[string]any) error {
 	if err := ValidateIssueKey(issueKey); err != nil {
 		return err
 	}
@@ -41,7 +42,7 @@ func AddWorklog(conn JiraConnection, issueKey, timeSpent string, comment map[str
 	if err != nil {
 		return err
 	}
-	req, err := newAuthRequest(conn, Request{
+	req, err := newAuthRequest(ctx, conn, Request{
 		Method:   http.MethodPost,
 		Endpoint: conn.BaseURL + IssueEndpoint + "/" + issueKey + "/worklog",
 		Body:     bytes.NewReader(body),

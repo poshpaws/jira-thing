@@ -127,7 +127,7 @@ func runSprintList(args []string) {
 		listSprintIssues(conn, f)
 		return
 	}
-	board, sprints, err := ops.ListSprints(conn, f.boards.scope(), f.state)
+	board, sprints, err := ops.ListSprints(cliContext(), conn, f.boards.scope(), f.state)
 	if err != nil {
 		fatal("%s", termsafe.Clean(err.Error()))
 		return
@@ -141,7 +141,7 @@ func runSprintList(args []string) {
 
 // listSprintIssues prints the issues in the selected sprint.
 func listSprintIssues(conn api.JiraConnection, f sprintListFlags) {
-	got, err := ops.ListSprintIssues(conn, f.boards.scope(), f.which, f.jql)
+	got, err := ops.ListSprintIssues(cliContext(), conn, f.boards.scope(), f.which, f.jql)
 	if err != nil {
 		fatal("%s", termsafe.Clean(err.Error()))
 		return

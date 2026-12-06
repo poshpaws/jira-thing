@@ -48,7 +48,7 @@ func runTransition(args []string) {
 
 	conn := mustConnect()
 	if flags.state == "" {
-		transitions, err := ops.ListTransitions(conn, flags.key)
+		transitions, err := ops.ListTransitions(cliContext(), conn, flags.key)
 		if err != nil {
 			fatal("%v", err)
 		}
@@ -56,7 +56,7 @@ func runTransition(args []string) {
 		return
 	}
 
-	res, err := ops.TransitionTicket(conn, ops.TransitionRequest{
+	res, err := ops.TransitionTicket(cliContext(), conn, ops.TransitionRequest{
 		Key:        flags.key,
 		State:      flags.state,
 		Comment:    flags.comment,

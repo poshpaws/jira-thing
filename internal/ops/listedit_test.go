@@ -36,7 +36,7 @@ func TestUpdateTicket_ListEdits(t *testing.T) {
 		Components:  []ListEdit{{Value: "api"}},
 		FixVersions: []ListEdit{{Remove: true, Value: "v1"}},
 	}
-	res, err := UpdateTicket(startMeta(t, j), UpdateRequest{Key: "K-1", Summary: "S", ListEdits: edits}, false)
+	res, err := UpdateTicket(t.Context(), startMeta(t, j), UpdateRequest{Key: "K-1", Summary: "S", ListEdits: edits}, false)
 	if err != nil || len(j.puts) != 1 {
 		t.Fatalf("res=%+v puts=%v err=%v", res, j.puts, err)
 	}
@@ -49,20 +49,20 @@ func TestUpdateTicket_ListEdits(t *testing.T) {
 
 func TestUpdateTicket_ListEditsOnly(t *testing.T) {
 	j := &metaJira{}
-	res, err := UpdateTicket(startMeta(t, j), UpdateRequest{Key: "K-1", ListEdits: ListEdits{Labels: []ListEdit{{Value: "x"}}}}, true)
+	res, err := UpdateTicket(t.Context(), startMeta(t, j), UpdateRequest{Key: "K-1", ListEdits: ListEdits{Labels: []ListEdit{{Value: "x"}}}}, true)
 	if err != nil || res.Status != StatusDryRun || len(res.Fields) != 0 || res.Update["labels"] == nil || len(j.puts) != 0 {
 		t.Errorf("res=%+v puts=%v err=%v", res, j.puts, err)
 	}
 }
 
 func TestUpdateTicket_ReplaceAndEditConflict(t *testing.T) {
-	_, err := UpdateTicket(startMeta(t, &metaJira{}), UpdateRequest{
+	_, err := UpdateTicket(t.Context(), startMeta(t, &metaJira{}), UpdateRequest{
 		Key: "K-1", Labels: []string{"a"}, ListEdits: ListEdits{Labels: []ListEdit{{Value: "b"}}},
 	}, false)
 	if err == nil || !strings.Contains(err.Error(), "labels can't be replaced and edited at once") {
 		t.Errorf("err = %v", err)
 	}
-	if _, err := UpdateTicket(startMeta(t, &metaJira{}), UpdateRequest{Key: "K-1"}, false); !errors.Is(err, ErrNothingToUpdate) {
+	if _, err := UpdateTicket(t.Context(), startMeta(t, &metaJira{}), UpdateRequest{Key: "K-1"}, false); !errors.Is(err, ErrNothingToUpdate) {
 		t.Errorf("empty: err = %v", err)
 	}
 }

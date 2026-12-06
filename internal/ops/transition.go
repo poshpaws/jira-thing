@@ -1,6 +1,7 @@
 package ops
 
 import (
+	"context"
 	"fmt"
 	"strings"
 
@@ -47,8 +48,8 @@ type TransitionResult struct {
 }
 
 // ListTransitions returns the workflow states key can currently move to.
-func ListTransitions(conn api.JiraConnection, key string) ([]api.Transition, error) {
-	transitions, err := api.FetchTransitions(conn, key)
+func ListTransitions(ctx context.Context, conn api.JiraConnection, key string) ([]api.Transition, error) {
+	transitions, err := api.FetchTransitions(ctx, conn, key)
 	if err != nil {
 		return nil, fmt.Errorf("fetching transitions for %s: %w", key, err)
 	}
@@ -78,12 +79,12 @@ func FormatTransitions(key string, transitions []api.Transition) string {
 
 // TransitionTicket moves a ticket to a new workflow state. With dryRun it
 // returns the payload it would send, without sending it.
-func TransitionTicket(conn api.JiraConnection, req TransitionRequest, dryRun bool) (TransitionResult, error) {
-	transition, err := resolveTransition(conn, req)
+func TransitionTicket(ctx context.Context, conn api.JiraConnection, req TransitionRequest, dryRun bool) (TransitionResult, error) {
+	transition, err := resolveTransition(ctx, conn, req)
 	if err != nil {
 		return TransitionResult{}, err
 	}
-	opts, err := transitionOptions(conn, req)
+	opts, err := transitionOptions(ctx, conn, req)
 	if err != nil {
 		return TransitionResult{}, err
 	}
@@ -95,18 +96,18 @@ func TransitionTicket(conn api.JiraConnection, req TransitionRequest, dryRun boo
 		res.Status = StatusDryRun
 		return res, nil
 	}
-	if err := api.TransitionIssueWithOptions(conn, req.Key, transition.ID, opts); err != nil {
+	if err := api.TransitionIssueWithOptions(ctx, conn, req.Key, transition.ID, opts); err != nil {
 		return TransitionResult{}, fmt.Errorf("transitioning %s: %w", req.Key, err)
 	}
 	return res, nil
 }
 
 // resolveTransition returns the caller's picked transition, or looks State up.
-func resolveTransition(conn api.JiraConnection, req TransitionRequest) (api.Transition, error) {
+func resolveTransition(ctx context.Context, conn api.JiraConnection, req TransitionRequest) (api.Transition, error) {
 	if req.Transition.ID != "" {
 		return req.Transition, nil
 	}
-	transitions, err := ListTransitions(conn, req.Key)
+	transitions, err := ListTransitions(ctx, conn, req.Key)
 	if err != nil {
 		return api.Transition{}, err
 	}
@@ -118,12 +119,12 @@ func resolveTransition(conn api.JiraConnection, req TransitionRequest) (api.Tran
 }
 
 // transitionOptions builds the transition's side effects from req.
-func transitionOptions(conn api.JiraConnection, req TransitionRequest) (api.TransitionOptions, error) {
+func transitionOptions(ctx context.Context, conn api.JiraConnection, req TransitionRequest) (api.TransitionOptions, error) {
 	fields := map[string]any{}
 	if req.Resolution != "" {
 		fields["resolution"] = map[string]any{"name": req.Resolution}
 	}
-	if err := setAssignee(conn, fields, req.Assignee); err != nil {
+	if err := setAssignee(ctx, conn, fields, req.Assignee); err != nil {
 		return api.TransitionOptions{}, err
 	}
 	opts := api.TransitionOptions{Fields: fields}

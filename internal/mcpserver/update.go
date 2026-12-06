@@ -43,12 +43,12 @@ func updateTicketTool() mcp.Tool {
 }
 
 func handleUpdateTicket(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		upd, err := updateRequest(req)
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
 		}
-		res, err := ops.UpdateTicket(conn, upd, req.GetBool("dry_run", false))
+		res, err := ops.UpdateTicket(ctx, conn, upd, req.GetBool("dry_run", false))
 		if err != nil {
 			return mcp.NewToolResultError(termsafe.Clean(err.Error())), nil
 		}

@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"fmt"
 	"strings"
 )
@@ -18,8 +19,8 @@ var jqlEscaper = strings.NewReplacer(`\`, `\\`, `"`, `\"`)
 // "" if there is none. project is a key or ID. JQL's "~" is a fuzzy text
 // match, so it only narrows the candidates; the comparison here decides. An
 // error means the check was inconclusive, not that no duplicate exists.
-func FindOpenIssueBySummary(conn JiraConnection, project, summary string) (string, error) {
-	result, err := SearchIssues(conn, SearchQuery{
+func FindOpenIssueBySummary(ctx context.Context, conn JiraConnection, project, summary string) (string, error) {
+	result, err := SearchIssues(ctx, conn, SearchQuery{
 		JQL:        openSummaryJQL(project, summary),
 		Fields:     []string{"summary"},
 		MaxResults: DedupeMaxResults,

@@ -30,27 +30,27 @@ func TestWatchers(t *testing.T) {
 	}))
 	defer srv.Close()
 	c := conn(srv.URL)
-	got, err := api.FetchWatchers(c, "PROJ-1")
+	got, err := api.FetchWatchers(t.Context(), c, "PROJ-1")
 	if err != nil || !got.IsWatching || len(got.Watchers) != 1 || got.Watchers[0].DisplayName != "Ada" {
 		t.Errorf("got=%+v err=%v", got, err)
 	}
-	if err := api.AddWatcher(c, "PROJ-1", "a1"); err != nil || method != http.MethodPost || body != `"a1"` {
+	if err := api.AddWatcher(t.Context(), c, "PROJ-1", "a1"); err != nil || method != http.MethodPost || body != `"a1"` {
 		t.Errorf("add: method=%s body=%s err=%v", method, body, err)
 	}
-	if err := api.RemoveWatcher(c, "PROJ-1", "557058:x y"); err != nil || method != http.MethodDelete || query != "accountId=557058%3Ax+y" {
+	if err := api.RemoveWatcher(t.Context(), c, "PROJ-1", "557058:x y"); err != nil || method != http.MethodDelete || query != "accountId=557058%3Ax+y" {
 		t.Errorf("remove: method=%s query=%s err=%v", method, query, err)
 	}
 }
 
 func TestWatchers_RejectBadKey(t *testing.T) {
 	c := conn("https://unused.invalid")
-	if _, err := api.FetchWatchers(c, "../x"); err == nil {
+	if _, err := api.FetchWatchers(t.Context(), c, "../x"); err == nil {
 		t.Error("fetch: expected error")
 	}
-	if err := api.AddWatcher(c, "../x", "a1"); err == nil {
+	if err := api.AddWatcher(t.Context(), c, "../x", "a1"); err == nil {
 		t.Error("add: expected error")
 	}
-	if err := api.RemoveWatcher(c, "../x", "a1"); err == nil {
+	if err := api.RemoveWatcher(t.Context(), c, "../x", "a1"); err == nil {
 		t.Error("remove: expected error")
 	}
 }
@@ -66,11 +66,11 @@ func TestFetchEditMeta(t *testing.T) {
 		}})
 	}))
 	defer srv.Close()
-	meta, err := api.FetchEditMeta(conn(srv.URL), "PROJ-1")
+	meta, err := api.FetchEditMeta(t.Context(), conn(srv.URL), "PROJ-1")
 	if err != nil || meta["issuetype"].AllowedValues[0]["name"] != "Bug" {
 		t.Errorf("meta=%v err=%v", meta, err)
 	}
-	if _, err := api.FetchEditMeta(conn(srv.URL), "../x"); err == nil {
+	if _, err := api.FetchEditMeta(t.Context(), conn(srv.URL), "../x"); err == nil {
 		t.Error("expected bad key error")
 	}
 }

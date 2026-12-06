@@ -9,7 +9,7 @@ import (
 
 // menuListBoards is the menu's "Boards" action.
 func menuListBoards(conn api.JiraConnection) {
-	boards, err := ops.ListBoards(conn, promptLine("Project key (blank for all): "))
+	boards, err := ops.ListBoards(cliContext(), conn, promptLine("Project key (blank for all): "))
 	if err != nil {
 		printMenuErr("%s", termsafe.Clean(err.Error()))
 		return
@@ -19,7 +19,7 @@ func menuListBoards(conn api.JiraConnection) {
 
 // menuListProjects is the menu's "Projects" action.
 func menuListProjects(conn api.JiraConnection) {
-	projects, err := ops.ListProjects(conn)
+	projects, err := ops.ListProjects(cliContext(), conn)
 	if err != nil {
 		printMenuErr("%s", termsafe.Clean(err.Error()))
 		return
@@ -36,7 +36,7 @@ func menuListVersions(conn api.JiraConnection) {
 		return
 	}
 	project := ops.ProjectOrConfig(cfg, promptLine("Project key (blank for config default): "))
-	versions, err := ops.ListReleases(conn, ops.ReleaseFilter{Project: project})
+	versions, err := ops.ListReleases(cliContext(), conn, ops.ReleaseFilter{Project: project})
 	if err != nil {
 		printMenuErr("%s", termsafe.Clean(err.Error()))
 		return

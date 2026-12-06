@@ -29,8 +29,8 @@ func listLinkTypesTool() mcp.Tool {
 }
 
 func handleListLinkTypes(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(_ context.Context, _ mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-		types, err := api.FetchIssueLinkTypes(conn)
+	return func(ctx context.Context, _ mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		types, err := api.FetchIssueLinkTypes(ctx, conn)
 		if err != nil {
 			return mcp.NewToolResultError(fmt.Sprintf("fetching link types: %v", err)), nil
 		}
@@ -83,7 +83,7 @@ func linkTicketsTool() mcp.Tool {
 }
 
 func handleLinkTickets(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		outwardKey, err := req.RequireString("outward_key")
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
@@ -96,7 +96,7 @@ func handleLinkTickets(conn api.JiraConnection) server.ToolHandlerFunc {
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
 		}
-		if err := api.LinkIssues(conn, outwardKey, inwardKey, linkType); err != nil {
+		if err := api.LinkIssues(ctx, conn, outwardKey, inwardKey, linkType); err != nil {
 			return mcp.NewToolResultError(fmt.Sprintf("linking %s to %s: %v", outwardKey, inwardKey, err)), nil
 		}
 		return mcp.NewToolResultText(fmt.Sprintf("Linked %s -> %s (%s)", outwardKey, inwardKey, linkType)), nil
@@ -120,7 +120,7 @@ func unlinkTicketsTool() mcp.Tool {
 }
 
 func handleUnlinkTickets(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		key, err := req.RequireString("ticket_key")
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
@@ -129,7 +129,7 @@ func handleUnlinkTickets(conn api.JiraConnection) server.ToolHandlerFunc {
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
 		}
-		if err := api.UnlinkIssues(conn, key, otherKey); err != nil {
+		if err := api.UnlinkIssues(ctx, conn, key, otherKey); err != nil {
 			return mcp.NewToolResultError(fmt.Sprintf("unlinking %s from %s: %v", key, otherKey, err)), nil
 		}
 		return mcp.NewToolResultText(fmt.Sprintf("Unlinked %s from %s", key, otherKey)), nil
@@ -157,7 +157,7 @@ func addRemoteLinkTool() mcp.Tool {
 }
 
 func handleAddRemoteLink(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		key, err := req.RequireString("ticket_key")
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
@@ -170,7 +170,7 @@ func handleAddRemoteLink(conn api.JiraConnection) server.ToolHandlerFunc {
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
 		}
-		if err := api.AddRemoteLink(conn, key, linkURL, title); err != nil {
+		if err := api.AddRemoteLink(ctx, conn, key, linkURL, title); err != nil {
 			return mcp.NewToolResultError(fmt.Sprintf("adding remote link to %s: %v", key, err)), nil
 		}
 		return mcp.NewToolResultText(fmt.Sprintf("Added remote link to %s", key)), nil

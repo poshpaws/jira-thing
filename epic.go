@@ -50,7 +50,7 @@ func runEpicList(args []string) {
 		projectKey = cfg.Project
 	}
 	conn := mustConnect()
-	result, err := api.FetchEpics(conn, projectKey)
+	result, err := api.FetchEpics(cliContext(), conn, projectKey)
 	if err != nil {
 		fatal("listing epics: %v", err)
 	}
@@ -69,7 +69,7 @@ func runEpicDescribe(args []string) {
 		fatal("usage: jira-thing epic describe <EPIC-KEY>")
 	}
 	conn := mustConnect()
-	result, err := api.ListEpicIssues(conn, fs.Arg(0))
+	result, err := api.ListEpicIssues(cliContext(), conn, fs.Arg(0))
 	if err != nil {
 		fatal("listing epic issues: %v", err)
 	}
@@ -94,8 +94,8 @@ func runEpicCreate(args []string) {
 		fatal("usage: jira-thing epic create -p PROJECT -n NAME -s SUMMARY")
 	}
 	conn := mustConnect()
-	fields := api.BuildEpicFields(conn, *project, *name, *summary)
-	result, err := api.CreateIssue(conn, fields)
+	fields := api.BuildEpicFields(cliContext(), conn, *project, *name, *summary)
+	result, err := api.CreateIssue(cliContext(), conn, fields)
 	if err != nil {
 		fatal("creating epic: %v", err)
 	}
@@ -113,7 +113,7 @@ func runEpicAdd(args []string) {
 	conn := mustConnect()
 	epicKey := fs.Arg(0)
 	issueKeys := fs.Args()[1:]
-	if err := api.AddIssuesToEpic(conn, epicKey, issueKeys); err != nil {
+	if err := api.AddIssuesToEpic(cliContext(), conn, epicKey, issueKeys); err != nil {
 		fatal("adding to epic: %v", err)
 	}
 	fmt.Printf("Added %s to %s\n", strings.Join(issueKeys, ", "), epicKey)
@@ -127,7 +127,7 @@ func runEpicRemove(args []string) {
 	}
 	conn := mustConnect()
 	issueKeys := fs.Args()
-	if err := api.RemoveIssuesFromEpic(conn, issueKeys); err != nil {
+	if err := api.RemoveIssuesFromEpic(cliContext(), conn, issueKeys); err != nil {
 		fatal("removing from epic: %v", err)
 	}
 	fmt.Printf("Removed %s from their epic\n", strings.Join(issueKeys, ", "))

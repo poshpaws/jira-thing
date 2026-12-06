@@ -1,6 +1,7 @@
 package ops
 
 import (
+	"context"
 	"errors"
 	"fmt"
 
@@ -39,8 +40,8 @@ type AssignResult struct {
 
 // AssignTicket sets a ticket's assignee. With dryRun it returns the body it
 // would send, without sending it.
-func AssignTicket(conn api.JiraConnection, req AssignRequest, dryRun bool) (AssignResult, error) {
-	user, err := assignTarget(conn, req)
+func AssignTicket(ctx context.Context, conn api.JiraConnection, req AssignRequest, dryRun bool) (AssignResult, error) {
+	user, err := assignTarget(ctx, conn, req)
 	if err != nil {
 		return AssignResult{}, err
 	}
@@ -53,7 +54,7 @@ func AssignTicket(conn api.JiraConnection, req AssignRequest, dryRun bool) (Assi
 		res.Status = StatusDryRun
 		return res, nil
 	}
-	if err := api.AssignIssue(conn, req.Key, accountID); err != nil {
+	if err := api.AssignIssue(ctx, conn, req.Key, accountID); err != nil {
 		return AssignResult{}, fmt.Errorf("assigning %s: %w", req.Key, err)
 	}
 	return res, nil
@@ -74,7 +75,7 @@ func AssigneeLabel(u User) string {
 }
 
 // assignTarget resolves the request to a user; the zero User means unassign.
-func assignTarget(conn api.JiraConnection, req AssignRequest) (User, error) {
+func assignTarget(ctx context.Context, conn api.JiraConnection, req AssignRequest) (User, error) {
 	switch {
 	case req.Picked != nil:
 		return *req.Picked, nil
@@ -85,7 +86,7 @@ func assignTarget(conn api.JiraConnection, req AssignRequest) (User, error) {
 	case req.Assignee == AssigneeDefault:
 		return User{AccountID: api.DefaultAssigneeID}, nil
 	}
-	return ResolveUser(conn, req.Assignee)
+	return ResolveUser(ctx, conn, req.Assignee)
 }
 
 // assignAccountID returns the account ID to send, or nil to unassign.

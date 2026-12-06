@@ -1,6 +1,7 @@
 package ops
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"maps"
@@ -75,22 +76,22 @@ type createPlan struct {
 
 // CreateTicket creates a Jira ticket from req, or reports the open duplicate
 // that made it unnecessary, or (with DryRun) the payload it would send.
-func CreateTicket(conn api.JiraConnection, req CreateRequest, opts CreateOptions) (CreateResult, error) {
-	fields, err := createFields(conn, req)
+func CreateTicket(ctx context.Context, conn api.JiraConnection, req CreateRequest, opts CreateOptions) (CreateResult, error) {
+	fields, err := createFields(ctx, conn, req)
 	if err != nil {
 		return CreateResult{}, err
 	}
 	// Custom values are kept apart from fields: PreparePayload strips every
 	// customfield_* key, since templates carry stale ones.
-	custom, err := ResolveCustomFields(conn, req.Custom)
+	custom, err := ResolveCustomFields(ctx, conn, req.Custom)
 	if err != nil {
 		return CreateResult{}, err
 	}
-	follow, err := planFollowUps(conn, req, fields)
+	follow, err := planFollowUps(ctx, conn, req, fields)
 	if err != nil {
 		return CreateResult{}, err
 	}
-	existing, err := opts.Dedupe.Find(fields)
+	existing, err := opts.Dedupe.Find(ctx, fields)
 	if err != nil {
 		return CreateResult{}, fmt.Errorf("%w; nothing created", err)
 	}
@@ -99,13 +100,13 @@ func CreateTicket(conn api.JiraConnection, req CreateRequest, opts CreateOptions
 	}
 	plan := createPlan{fields: fields, custom: custom, followUps: follow}
 	if opts.DryRun {
-		return dryRunCreate(conn, plan, opts)
+		return dryRunCreate(ctx, conn, plan, opts)
 	}
-	return submitCreate(conn, plan, opts.Dedupe)
+	return submitCreate(ctx, conn, plan, opts.Dedupe)
 }
 
 // createFields overlays req's typed fields onto a copy of its base fields.
-func createFields(conn api.JiraConnection, req CreateRequest) (map[string]any, error) {
+func createFields(ctx context.Context, conn api.JiraConnection, req CreateRequest) (map[string]any, error) {
 	fields := maps.Clone(req.Fields)
 	if fields == nil {
 		fields = map[string]any{}
@@ -135,7 +136,7 @@ func createFields(conn api.JiraConnection, req CreateRequest) (map[string]any, e
 	if str(fields, "summary") == "" {
 		return nil, ErrSummaryRequired
 	}
-	return fields, setAssignee(conn, fields, req.Assignee)
+	return fields, setAssignee(ctx, conn, fields, req.Assignee)
 }
 
 // markdownDescription converts a string description (markdown, as written in
@@ -154,13 +155,13 @@ func markdownDescription(fields map[string]any) {
 
 // dryRunCreate resolves the payload without sending it, recording the ticket
 // in the guard so later duplicates in the same run are still caught.
-func dryRunCreate(conn api.JiraConnection, plan createPlan, opts CreateOptions) (CreateResult, error) {
+func dryRunCreate(ctx context.Context, conn api.JiraConnection, plan createPlan, opts CreateOptions) (CreateResult, error) {
 	label := opts.Label
 	if label == "" {
 		label = "an earlier ticket in this run"
 	}
 	opts.Dedupe.Remember(plan.fields, label)
-	payload, parent, err := PreparePayload(conn, plan.fields)
+	payload, parent, err := PreparePayload(ctx, conn, plan.fields)
 	if err != nil {
 		return CreateResult{}, err
 	}
@@ -172,13 +173,13 @@ func dryRunCreate(conn api.JiraConnection, plan createPlan, opts CreateOptions) 
 
 // submitCreate POSTs the ticket, links it to its parent if it has one, then
 // runs the sprint and story point follow-ups.
-func submitCreate(conn api.JiraConnection, plan createPlan, guard *DedupeGuard) (CreateResult, error) {
-	payload, parent, err := PreparePayload(conn, plan.fields)
+func submitCreate(ctx context.Context, conn api.JiraConnection, plan createPlan, guard *DedupeGuard) (CreateResult, error) {
+	payload, parent, err := PreparePayload(ctx, conn, plan.fields)
 	if err != nil {
 		return CreateResult{}, err
 	}
 	maps.Copy(payload, plan.custom)
-	created, err := api.CreateIssue(conn, payload)
+	created, err := api.CreateIssue(ctx, conn, payload)
 	if err != nil {
 		return CreateResult{}, fmt.Errorf("creating issue: %w", err)
 	}
@@ -186,16 +187,16 @@ func submitCreate(conn api.JiraConnection, plan createPlan, guard *DedupeGuard) 
 	guard.Remember(plan.fields, key)
 	res := CreateResult{Key: key, URL: IssueURL(conn, key), Status: StatusCreated, Payload: payload, Parent: parent}
 	if parent != "" {
-		res.ParentErr = api.AddIssuesToEpic(conn, parent, []string{key})
+		res.ParentErr = api.AddIssuesToEpic(ctx, conn, parent, []string{key})
 	}
-	plan.followUps.apply(conn, &res)
+	plan.followUps.apply(ctx, conn, &res)
 	return res, nil
 }
 
 // PreparePayload strips non-updatable fields, wraps bare reference fields,
 // resolves a self-assignee marker, and extracts the optional "parent" key,
 // returning the body CreateIssue sends and the parent key to link afterwards.
-func PreparePayload(conn api.JiraConnection, fields map[string]any) (map[string]any, string, error) {
+func PreparePayload(ctx context.Context, conn api.JiraConnection, fields map[string]any) (map[string]any, string, error) {
 	payload := maps.Clone(fields)
 	parent, _ := payload["parent"].(string)
 	delete(payload, "parent")
@@ -204,7 +205,7 @@ func PreparePayload(conn api.JiraConnection, fields map[string]any) (map[string]
 	if payload["assignee"] != template.AssigneeSelf {
 		return payload, parent, nil
 	}
-	me, err := api.FetchMyself(conn)
+	me, err := api.FetchMyself(ctx, conn)
 	if err != nil {
 		return nil, "", fmt.Errorf("fetching current user: %w", err)
 	}

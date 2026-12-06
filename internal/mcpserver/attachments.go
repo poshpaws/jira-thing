@@ -30,7 +30,7 @@ func addAttachmentTool() mcp.Tool {
 }
 
 func handleAddAttachment(conn api.JiraConnection) server.ToolHandlerFunc {
-	return func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		key, err := req.RequireString("ticket_key")
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
@@ -39,7 +39,7 @@ func handleAddAttachment(conn api.JiraConnection) server.ToolHandlerFunc {
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
 		}
-		result, err := api.AddAttachment(conn, key, filePath)
+		result, err := api.AddAttachment(ctx, conn, key, filePath)
 		if err != nil {
 			return mcp.NewToolResultError(fmt.Sprintf("attaching %s to %s: %v", filePath, key, err)), nil
 		}

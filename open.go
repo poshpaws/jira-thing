@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"flag"
 	"fmt"
 	"os/exec"
@@ -31,11 +30,11 @@ func openBrowser(url string) error {
 	var cmd *exec.Cmd
 	switch runtime.GOOS {
 	case "darwin":
-		cmd = exec.CommandContext(context.Background(), "open", url) // #nosec G204 -- url is built from the user's own configured Jira base URL
+		cmd = exec.CommandContext(cliContext(), "open", url) // #nosec G204 -- url is built from the user's own configured Jira base URL
 	case "windows":
-		cmd = exec.CommandContext(context.Background(), "rundll32", "url.dll,FileProtocolHandler", url) // #nosec G204 -- see above
+		cmd = exec.CommandContext(cliContext(), "rundll32", "url.dll,FileProtocolHandler", url) // #nosec G204 -- see above
 	default:
-		cmd = exec.CommandContext(context.Background(), "xdg-open", url) // #nosec G204 -- see above
+		cmd = exec.CommandContext(cliContext(), "xdg-open", url) // #nosec G204 -- see above
 	}
 	return cmd.Start()
 }
@@ -46,11 +45,11 @@ func copyToClipboard(text string) error {
 	var cmd *exec.Cmd
 	switch runtime.GOOS {
 	case "darwin":
-		cmd = exec.CommandContext(context.Background(), "pbcopy")
+		cmd = exec.CommandContext(cliContext(), "pbcopy")
 	case "windows":
-		cmd = exec.CommandContext(context.Background(), "clip")
+		cmd = exec.CommandContext(cliContext(), "clip")
 	default:
-		cmd = exec.CommandContext(context.Background(), "xclip", "-selection", "clipboard")
+		cmd = exec.CommandContext(cliContext(), "xclip", "-selection", "clipboard")
 	}
 	cmd.Stdin = strings.NewReader(text)
 	return cmd.Run()
